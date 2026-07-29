@@ -9,8 +9,8 @@ export type CaseNumberMode = 'normal' | 'multi'
  */
 export const CASE_NUMBER_SHIFT_ORIGIN = 14
 
-/** Middle-band shrink slider range (0 = current layout). */
-export const MIDDLE_SHRINK_MAX = 100
+/** Middle-band shrink slider range (0 = current layout; ~arm/home edge at max). */
+export const MIDDLE_SHRINK_MAX = 43
 
 export type BoardSettings = {
   caseNumbers: CaseNumberMode

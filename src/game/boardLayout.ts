@@ -13,7 +13,13 @@ import type { HomeSeat } from './homeSeats'
 import { HOME_SEATS } from './homeSeats'
 
 /**
- * At shrink 100 the goal square is 1/CENTER_SIZE of its default span
+ * Geometry curve is scaled to 100 so slider values 0…MIDDLE_SHRINK_MAX keep the
+ * same look as before the max was capped (at max ≈ arm cases meet the home edge).
+ */
+const MIDDLE_SHRINK_GEOMETRY_SCALE = 100
+
+/**
+ * At geometry-scale 100 the goal square is 1/CENTER_SIZE of its default span
  * (one center-band cell at the 0 layout).
  */
 const MIDDLE_SHRINK_SPAN_FACTOR = 1 - 1 / CENTER_SIZE
@@ -171,7 +177,9 @@ export function nestBackground(color: PlayerColor): string {
 
 /** Visual span of the center goal band for a given middle-shrink setting. */
 export function middleBandSpan(middleShrink = 0): number {
-  const t = Math.min(MIDDLE_SHRINK_MAX, Math.max(0, middleShrink)) / MIDDLE_SHRINK_MAX
+  const t =
+    Math.min(MIDDLE_SHRINK_MAX, Math.max(0, middleShrink)) /
+    MIDDLE_SHRINK_GEOMETRY_SCALE
   return VISUAL_THIRD * (1 - MIDDLE_SHRINK_SPAN_FACTOR * t)
 }
 
@@ -208,8 +216,8 @@ export { HOME_SEATS }
  *
  * Cross thickness (center cols/rows) stays VISUAL_THIRD so arms stick to homes
  * and never change width (vertical) / height (horizontal). Outer bands grow
- * toward the shrunk goal so arm length fills the gap — overlap at elbows is OK
- * for now (merge later).
+ * toward the shrunk goal; elbow overlaps are split on the diagonal (see
+ * `cellPolygon`).
  */
 function axisSpan(
   index: number,
@@ -239,6 +247,8 @@ function axisSpan(
 
 export type CellRect = { x: number; y: number; w: number; h: number }
 
+export type Pt = { x: number; y: number }
+
 export function cellRect(
   col: number,
   row: number,
@@ -256,13 +266,168 @@ export function cellRect(
   }
 }
 
+function rectCorners(r: CellRect): Pt[] {
+  return [
+    { x: r.x, y: r.y },
+    { x: r.x + r.w, y: r.y },
+    { x: r.x + r.w, y: r.y + r.h },
+    { x: r.x, y: r.y + r.h },
+  ]
+}
+
+function ptsToSvg(poly: Pt[]): string {
+  return poly.map((p) => `${p.x},${p.y}`).join(' ')
+}
+
+/** Clip polygon to the half-plane on the left of directed segment A→B. */
+function clipLeftOf(poly: Pt[], a: Pt, b: Pt): Pt[] {
+  if (poly.length === 0) return poly
+  const eps = 1e-12
+  const inside = (p: Pt) =>
+    (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x) >= -eps
+  const intersect = (p: Pt, q: Pt): Pt => {
+    const dx = q.x - p.x
+    const dy = q.y - p.y
+    const ex = a.x - b.x
+    const ey = a.y - b.y
+    const denom = dx * ey - dy * ex
+    if (Math.abs(denom) < eps) return { x: q.x, y: q.y }
+    const t = ((a.x - p.x) * ey - (a.y - p.y) * ex) / denom
+    return { x: p.x + t * dx, y: p.y + t * dy }
+  }
+  const out: Pt[] = []
+  for (let i = 0; i < poly.length; i++) {
+    const cur = poly[i]
+    const prev = poly[(i + poly.length - 1) % poly.length]
+    const curIn = inside(cur)
+    const prevIn = inside(prev)
+    if (curIn) {
+      if (!prevIn) out.push(intersect(prev, cur))
+      out.push(cur)
+    } else if (prevIn) {
+      out.push(intersect(prev, cur))
+    }
+  }
+  return out
+}
+
+/**
+ * Cell outline as SVG points. When middle-shrink makes vertical and horizontal
+ * arms overlap at an elbow, the shared rectangle is split by the
+ * outer→inner diagonal so each case keeps half.
+ */
+export function cellPolygon(
+  col: number,
+  row: number,
+  middleShrink = 0,
+): string {
+  return ptsToSvg(cellPolygonPts(col, row, middleShrink))
+}
+
+function cellPolygonPts(
+  col: number,
+  row: number,
+  middleShrink = 0,
+): Pt[] {
+  const r = cellRect(col, row, middleShrink)
+  let poly = rectCorners(r)
+  const H = VISUAL_THIRD
+  const G = middleBandSpan(middleShrink)
+  const M = outerBandSpan(middleShrink)
+  if (M <= H + 1e-9) return poly
+
+  const inCenterCol = col >= CENTER_START && col <= CENTER_END
+  const inCenterRow = row >= CENTER_START && row <= CENTER_END
+
+  const nwO = { x: H, y: H }
+  const nwI = { x: M, y: M }
+  const neO = { x: H * 2, y: H }
+  const neI = { x: M + G, y: M }
+  const seO = { x: H * 2, y: H * 2 }
+  const seI = { x: M + G, y: M + G }
+  const swO = { x: H, y: H * 2 }
+  const swI = { x: M, y: M + G }
+
+  if (inCenterCol && !inCenterRow) {
+    if (row < CENTER_START) {
+      // Top arm: north of NW / NE diagonals
+      poly = clipLeftOf(poly, nwI, nwO)
+      poly = clipLeftOf(poly, neO, neI)
+    } else {
+      // Bottom arm: south of SW / SE diagonals
+      poly = clipLeftOf(poly, swO, swI)
+      poly = clipLeftOf(poly, seI, seO)
+    }
+  } else if (inCenterRow && !inCenterCol) {
+    if (col < CENTER_START) {
+      // Left arm: west of NW / SW diagonals
+      poly = clipLeftOf(poly, nwO, nwI)
+      poly = clipLeftOf(poly, swI, swO)
+    } else {
+      // Right arm: east of NE / SE diagonals
+      poly = clipLeftOf(poly, neI, neO)
+      poly = clipLeftOf(poly, seO, seI)
+    }
+  }
+
+  return poly
+}
+
+function clamp(n: number, lo: number, hi: number): number {
+  return Math.min(hi, Math.max(lo, n))
+}
+
+/**
+ * Anchor for labels / stars. Arm cells stay on the column or row centerline
+ * (not the clipped-polygon centroid) so numbers stay vertically / horizontally
+ * aligned; the free axis is kept inside the visible outline.
+ */
 export function cellCenter(
   col: number,
   row: number,
   middleShrink = 0,
 ): { x: number; y: number } {
-  const { x, y, w, h } = cellRect(col, row, middleShrink)
-  return { x: x + w / 2, y: y + h / 2 }
+  const r = cellRect(col, row, middleShrink)
+  const cx = r.x + r.w / 2
+  const cy = r.y + r.h / 2
+  const poly = cellPolygonPts(col, row, middleShrink)
+  if (poly.length === 0) return { x: cx, y: cy }
+
+  let xMin = Infinity
+  let xMax = -Infinity
+  let yMin = Infinity
+  let yMax = -Infinity
+  for (const p of poly) {
+    if (p.x < xMin) xMin = p.x
+    if (p.x > xMax) xMax = p.x
+    if (p.y < yMin) yMin = p.y
+    if (p.y > yMax) yMax = p.y
+  }
+
+  const inCenterCol = col >= CENTER_START && col <= CENTER_END
+  const inCenterRow = row >= CENTER_START && row <= CENTER_END
+  const mid = VISUAL_SIZE / 2
+
+  if (inCenterCol && !inCenterRow) {
+    // Vertical column — shared X; pull toward middle corridor if axis is clipped away
+    const x =
+      cx >= xMin && cx <= xMax ? cx : mid > cx ? xMax : xMin
+    const y = cy >= yMin && cy <= yMax ? cy : (yMin + yMax) / 2
+    return { x, y }
+  }
+
+  if (inCenterRow && !inCenterCol) {
+    // Horizontal row — shared Y; pull toward middle corridor when clipped
+    const y =
+      cy >= yMin && cy <= yMax ? cy : mid > cy ? yMax : yMin
+    let x = cx >= xMin && cx <= xMax ? cx : mid > cx ? xMax : xMin
+    if (xMax - xMin < r.w * 0.9) {
+      x = clamp(x + (mid - x) * 0.5, xMin, xMax)
+    }
+    return { x, y }
+  }
+
+  return { x: cx, y: cy }
 }
 
 /** Label rotation (degrees) so numbers read upright relative to each arm. */

@@ -10,6 +10,7 @@ import {
   VISUAL_SIZE,
   VISUAL_THIRD,
   cellCenter,
+  cellPolygon,
   cellRect,
   goalTrianglePoints,
   homeStretch,
@@ -148,6 +149,8 @@ export default function Board({
   const rect = (col: number, row: number) => cellRect(col, row, middleShrink)
   const center = (col: number, row: number) =>
     cellCenter(col, row, middleShrink)
+  const poly = (col: number, row: number) =>
+    cellPolygon(col, row, middleShrink)
 
   return (
     <svg
@@ -177,7 +180,8 @@ export default function Board({
 
       {crossCells.map(({ col, row }) => {
         const key = cellKey(col, row)
-        const { x, y, w, h } = rect(col, row)
+        const points = poly(col, row)
+        if (!points) return null
         const startColor = startByCell.get(key)
         const fill = startColor
           ? NEST_COLOR[startColor]
@@ -185,12 +189,9 @@ export default function Board({
             ? COLORS.safe
             : (homeFill.get(key) ?? COLORS.board)
         return (
-          <rect
+          <polygon
             key={key}
-            x={x}
-            y={y}
-            width={w}
-            height={h}
+            points={points}
             fill={fill}
             stroke={COLORS.ink}
             strokeWidth={STROKE}
@@ -202,14 +203,12 @@ export default function Board({
         homeStretch(seat)
           .filter((c) => isCenterCell(c.col, c.row))
           .map((c) => {
-            const { x, y, w, h } = rect(c.col, c.row)
+            const points = poly(c.col, c.row)
+            if (!points) return null
             return (
-              <rect
+              <polygon
                 key={`home-${seat}-${c.col}-${c.row}`}
-                x={x}
-                y={y}
-                width={w}
-                height={h}
+                points={points}
                 fill={NEST_COLOR[seatColors[seat]]}
                 stroke={COLORS.ink}
                 strokeWidth={STROKE}
