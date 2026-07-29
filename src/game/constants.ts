@@ -1,12 +1,12 @@
 /** Player / nest colors matching the classic Parchís board. */
 export const COLORS = {
-  red: '#FF1D25',
-  blue: '#3FA9F5',
-  yellow: '#FCEE21',
-  green: '#7AC943',
-  safe: '#D9D9D9',
+  red: '#EA4936',
+  blue: '#1E90FF',
+  yellow: '#FAC61F',
+  green: '#21CA58',
+  safe: '#D4D4D4',
   safeStar: '#6B6B6B',
-  border: '#754C24',
+  border: '#6C4D3A',
   ink: '#4A4A4A',
   board: '#FFFFFF',
 } as const

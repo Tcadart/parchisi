@@ -13,7 +13,7 @@ Trust `AGENTS.md`. Prefer opening named files over tree walks / broad greps.
 
 | Change | File |
 |--------|------|
-| Legality, capture, turns, win | `src/game/rules.ts` |
+| Legality, capture, turns, win | `src/game/rules/` |
 | Starts, safes, exits, nest=5 | `src/game/constants.ts` |
 | Cross path / cell coords | `src/game/boardLayout.ts` |
 | Wire UI → rules | `src/App.tsx` |

@@ -16,7 +16,7 @@ npm run preview  # preview production build
 | Area | Path | Responsibility |
 |------|------|----------------|
 | Turn / UI state | `src/App.tsx` | Phase wiring, piece click → move / die picker, start/new game |
-| Rules & moves | `src/game/rules.ts` | Legal moves, capture, blockades, doubles, win, turn advance |
+| Rules & moves | `src/game/rules/` | Modular variants (`regular` now); legal moves, capture, doubles, win |
 | Board numbers & safes | `src/game/constants.ts` | Track length, starts, exits, stars, colors, nest exit value |
 | Board geometry | `src/game/boardLayout.ts` | 15×15 cross path coords, home corridors, nest positions |
 | Types | `src/game/types.ts` | `GameState`, `PiecePos`, phases |

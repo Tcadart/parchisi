@@ -32,7 +32,7 @@ export const DEFAULT_BOARD_SETTINGS: BoardSettings = {
   caseNumbers: 'normal',
   caseNumberShift: 1,
   homeColorCombo: 1,
-  middleShrink: 0,
+  middleShrink: MIDDLE_SHRINK_MAX,
 }
 
 /** Display label for a physical track cell given the UI shift setting. */

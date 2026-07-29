@@ -153,8 +153,7 @@ export const NEST_COLOR: Record<PlayerColor, string> = {
   green: COLORS.green,
 }
 
-/** Mix a hex color toward white for nest yard backgrounds. */
-export function lightenHex(hex: string, amount = 0.62): string {
+function parseHexChannels(hex: string): [number, number, number] {
   const raw = hex.replace('#', '')
   const n =
     raw.length === 3
@@ -163,16 +162,45 @@ export function lightenHex(hex: string, amount = 0.62): string {
           .map((c) => c + c)
           .join('')
       : raw
-  const mix = (channel: number) =>
-    Math.round(channel + (255 - channel) * amount)
-  const r = mix(parseInt(n.slice(0, 2), 16))
-  const g = mix(parseInt(n.slice(2, 4), 16))
-  const b = mix(parseInt(n.slice(4, 6), 16))
+  return [
+    parseInt(n.slice(0, 2), 16),
+    parseInt(n.slice(2, 4), 16),
+    parseInt(n.slice(4, 6), 16),
+  ]
+}
+
+function rgbString(r: number, g: number, b: number): string {
   return `rgb(${r} ${g} ${b})`
 }
 
+/** Mix a hex color toward white. */
+export function lightenHex(hex: string, amount = 0.62): string {
+  const mix = (channel: number) =>
+    Math.round(channel + (255 - channel) * amount)
+  const [r, g, b] = parseHexChannels(hex)
+  return rgbString(mix(r), mix(g), mix(b))
+}
+
+/** Mix a hex color toward black. */
+export function darkenHex(hex: string, amount = 0.2): string {
+  const mix = (channel: number) => Math.round(channel * (1 - amount))
+  const [r, g, b] = parseHexChannels(hex)
+  return rgbString(mix(r), mix(g), mix(b))
+}
+
+/** Outer nest yard fill (saturated player color). */
 export function nestBackground(color: PlayerColor): string {
-  return lightenHex(NEST_COLOR[color])
+  return NEST_COLOR[color]
+}
+
+/** Inner rounded pad inside the nest (slightly darkened). */
+export function nestPadBackground(color: PlayerColor): string {
+  return darkenHex(NEST_COLOR[color], 0.16)
+}
+
+/** Circle under each nest starting slot (much darker). */
+export function nestSlotBackground(color: PlayerColor): string {
+  return darkenHex(NEST_COLOR[color], 0.48)
 }
 
 /** Visual span of the center goal band for a given middle-shrink setting. */
