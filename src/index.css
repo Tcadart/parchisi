@@ -1,0 +1,138 @@
+:root {
+  --bg: #1a2e1a;
+  --ink: #f5f0e6;
+  --accent: #c45c26;
+  font-family: 'Source Sans 3', system-ui, sans-serif;
+  line-height: 1.4;
+  color: var(--ink);
+  background: var(--bg);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
+  min-height: 100vh;
+  padding: 1.25rem;
+  background:
+    radial-gradient(ellipse at 30% 20%, #2a4a2a 0%, transparent 50%),
+    radial-gradient(ellipse at 70% 80%, #1e3a1e 0%, transparent 45%),
+    var(--bg);
+}
+
+h1 {
+  margin: 0;
+  font-family: Fraunces, Georgia, serif;
+  font-size: clamp(1.5rem, 3.5vw, 2.25rem);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.board-frame {
+  width: min(92vw, 92vh, 720px);
+  aspect-ratio: 1;
+  filter: drop-shadow(0 12px 40px rgb(0 0 0 / 35%));
+}
+
+.board-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.settings-box {
+  margin: 0;
+  padding: 0.75rem 1rem 1rem;
+  min-width: min(92vw, 280px);
+  border: 1px solid color-mix(in srgb, var(--ink) 35%, transparent);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--bg) 70%, #0f1a0f);
+}
+
+.settings-box legend {
+  padding: 0 0.35rem;
+  font-family: Fraunces, Georgia, serif;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.9rem;
+}
+
+.settings-row + .settings-row {
+  margin-top: 0.65rem;
+}
+
+.settings-label {
+  flex: 1;
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+}
+
+.settings-value {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+}
+
+.settings-box select,
+.settings-box input[type='range'] {
+  font: inherit;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--bg) 50%, #0a120a);
+  border: 1px solid color-mix(in srgb, var(--ink) 40%, transparent);
+  border-radius: 4px;
+  padding: 0.25rem 0.4rem;
+}
+
+.settings-box input[type='range'] {
+  width: 7.5rem;
+  padding: 0;
+  border: none;
+  background: transparent;
+  accent-color: color-mix(in srgb, var(--ink) 70%, #7ac943);
+}
+
+.settings-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.settings-btn {
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--bg) 50%, #0a120a);
+  border: 1px solid color-mix(in srgb, var(--ink) 40%, transparent);
+  border-radius: 4px;
+  padding: 0.2rem 0.55rem;
+  cursor: pointer;
+}
+
+.settings-btn:hover {
+  background: color-mix(in srgb, var(--bg) 35%, #1a2e1a);
+}
+

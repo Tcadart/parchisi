@@ -1,0 +1,22 @@
+# Build & deps (also in .gitignore — keep agents from indexing)
+node_modules/
+dist/
+dist-ssr/
+
+# Lockfile noise; package.json is enough for deps
+package-lock.json
+
+# Binary / generated assets
+src/assets/*.png
+src/assets/*.jpg
+src/assets/*.jpeg
+src/assets/*.webp
+public/**/*.png
+public/**/*.jpg
+*.tsbuildinfo
+
+# Logs & local
+logs/
+*.log
+*.local
+.DS_Store

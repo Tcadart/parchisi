@@ -1,0 +1,34 @@
+---
+description: Parcheesi project map and settled rules — read before exploring
+alwaysApply: true
+---
+
+# Parcheesi
+
+Local Vite + React + TS hot-seat game. 2–4 humans, no AI, no network.
+
+## Do not re-discover
+
+Trust `AGENTS.md`. Prefer opening named files over tree walks / broad greps.
+
+| Change | File |
+|--------|------|
+| Legality, capture, turns, win | `src/game/rules.ts` |
+| Starts, safes, exits, nest=5 | `src/game/constants.ts` |
+| Cross path / cell coords | `src/game/boardLayout.ts` |
+| Wire UI → rules | `src/App.tsx` |
+| Board render / piece clicks | `src/components/Board.tsx` |
+| Dice UI | `src/components/DicePanel.tsx` |
+
+## House rules (0-based code, 1–68 UI)
+
+- Two dice; leave nest on **5**.
+- Starts display 5/22/39/56 (Y/B/R/G). Safes 12/17/29/34/46/51/63/68. Home stretch = middle of each arm.
+- Safe = starts + gray circles. Blockade = 2 same color. Doubles extra turn; 3 doubles penalty.
+- Exact finish. Logic in `src/game/*`; keep components thin.
+
+## Agent habits
+
+- Small diffs; ask if scope is unclear.
+- Don’t expand into AI/networking/persistence.
+- `npm run lint` / `build` only when relevant to the change.
