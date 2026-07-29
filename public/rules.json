@@ -1,0 +1,151 @@
+{
+  "defaultId": "classic",
+  "variants": {
+    "classic": {
+      "id": "classic",
+      "title": "Classic Parcheesi",
+      "subtitle": "The default house rules for this game.",
+      "sections": [
+        {
+          "heading": "Setup",
+          "items": [
+            "2–4 players on one device (hot-seat).",
+            "Each player has 4 pieces starting in their nest (yard).",
+            "Play clockwise around the board."
+          ]
+        },
+        {
+          "heading": "Dice & leaving the nest",
+          "items": [
+            "Roll two six-sided dice each turn.",
+            "Leave the nest with a 5 on one die, or with both dice when they sum to 5 (1+4 or 2+3).",
+            "A single 5 is optional (you may move with it instead). A sum-to-5 automatically enters a piece when your start has room.",
+            "Each die is used separately (except a sum-to-5 nest exit, which spends both); you must spend every die that has a legal move."
+          ]
+        },
+        {
+          "heading": "Board",
+          "items": [
+            "Main track has 68 spaces (numbered 1–68 on the board).",
+            "Color starts: Yellow 5, Blue 22, Red 39, Green 56.",
+            "Safe circles: 12, 17, 29, 34, 46, 51, 63, 68 (plus each colored start).",
+            "Home corridors are 7 cells down the middle of each arm into the center."
+          ]
+        },
+        {
+          "heading": "Movement",
+          "items": [
+            "Move pieces clockwise along the track by the value of one die at a time.",
+            "Enter your home corridor from your exit square; you need an exact count to finish in the center.",
+            "In the home corridor, your own pieces may share or pass cells (no home blockades)."
+          ]
+        },
+        {
+          "heading": "Safe squares & capture",
+          "items": [
+            "Safe squares are colored starts and gray circles.",
+            "Different colors cannot share a safe square — you cannot land there if an opponent is present.",
+            "No capture on safe squares, except when leaving the nest onto your start: a single opponent there is captured.",
+            "Landing on an opponent on a non-safe square sends them back to their nest.",
+            "After a capture, you get a bonus move of 20 spaces."
+          ]
+        },
+        {
+          "heading": "Blockades",
+          "items": [
+            "Two pieces of the same color on one square form a blockade.",
+            "No piece may pass or land on a blockade."
+          ]
+        },
+        {
+          "heading": "Doubles",
+          "items": [
+            "Rolling doubles grants an extra turn after you finish moving.",
+            "Three consecutive doubles: one of your pieces on the main track is sent back to the nest, and your turn ends."
+          ]
+        },
+        {
+          "heading": "Finishing & winning",
+          "items": [
+            "You must land exactly on the center to finish a piece.",
+            "Finishing a piece grants a bonus move of 10 spaces.",
+            "First player to finish all 4 pieces wins."
+          ]
+        }
+      ]
+    },
+    "spanish": {
+      "id": "spanish",
+      "title": "Spanish Parchís",
+      "subtitle": "Like classic Parcheesi, but different colors may share a protected square.",
+      "sections": [
+        {
+          "heading": "Setup",
+          "items": [
+            "2–4 players on one device (hot-seat).",
+            "Each player has 4 pieces starting in their nest (yard).",
+            "Play clockwise around the board."
+          ]
+        },
+        {
+          "heading": "Dice & leaving the nest",
+          "items": [
+            "Roll two six-sided dice each turn.",
+            "Leave the nest with a 5 on one die, or with both dice when they sum to 5 (1+4 or 2+3).",
+            "A single 5 is optional (you may move with it instead). A sum-to-5 automatically enters a piece when your start has room.",
+            "Each die is used separately (except a sum-to-5 nest exit, which spends both); you must spend every die that has a legal move."
+          ]
+        },
+        {
+          "heading": "Board",
+          "items": [
+            "Main track has 68 spaces (numbered 1–68 on the board).",
+            "Color starts: Yellow 5, Blue 22, Red 39, Green 56.",
+            "Safe circles: 12, 17, 29, 34, 46, 51, 63, 68 (plus each colored start).",
+            "Home corridors are 7 cells down the middle of each arm into the center."
+          ]
+        },
+        {
+          "heading": "Movement",
+          "items": [
+            "Move pieces clockwise along the track by the value of one die at a time.",
+            "Enter your home corridor from your exit square; you need an exact count to finish in the center.",
+            "In the home corridor, your own pieces may share or pass cells (no home blockades)."
+          ]
+        },
+        {
+          "heading": "Safe squares & capture",
+          "items": [
+            "Safe squares are colored starts and gray circles.",
+            "Unlike classic: two pieces of different colors may occupy the same protected square; there is no capture while they share it.",
+            "Leaving the nest onto your start may still capture a single opponent there.",
+            "Landing on an opponent on a non-safe square sends them back to their nest.",
+            "After a capture, you get a bonus move of 20 spaces."
+          ]
+        },
+        {
+          "heading": "Blockades",
+          "items": [
+            "Two pieces of the same color on one square form a blockade.",
+            "No piece may pass or land on a blockade."
+          ]
+        },
+        {
+          "heading": "Doubles",
+          "items": [
+            "Rolling doubles grants an extra turn after you finish moving.",
+            "Three consecutive doubles: one of your pieces on the main track is sent back to the nest, and your turn ends."
+          ]
+        },
+        {
+          "heading": "Finishing & winning",
+          "items": [
+            "You must land exactly on the center to finish a piece.",
+            "Finishing a piece grants a bonus move of 10 spaces.",
+            "First player to finish all 4 pieces wins."
+          ]
+        }
+      ]
+    }
+  }
+}

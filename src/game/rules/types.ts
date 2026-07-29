@@ -1,5 +1,5 @@
 import type { HomeSeat } from '../homeSeats'
-import type { GameState, LegalMove } from '../types'
+import type { EndCondition, GameState, LegalMove } from '../types'
 
 export type VariantId = 'regular'
 
@@ -8,7 +8,10 @@ export type RuleSet = {
   id: VariantId
   label: string
 
-  createInitialState: (seats: HomeSeat[]) => GameState
+  createInitialState: (
+    seats: HomeSeat[],
+    endCondition?: EndCondition,
+  ) => GameState
 
   /** Roll both dice and enter moving (or skip if nothing legal). */
   rollDice: (state: GameState, roll?: [number, number]) => GameState

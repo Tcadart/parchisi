@@ -7,15 +7,84 @@ import {
   middleBandSpan,
   outerBandSpan,
 } from './boardLayout'
-import { ARM_LENGTH } from './constants'
+import { ARM_LENGTH, CENTER_END, CENTER_START, MID } from './constants'
 import type { HomeSeat } from './homeSeats'
 import type { PiecePos } from './types'
+
+/** Stable key for pieces sharing a track/home cell (nest/finished → null). */
+export function occupancyKey(pos: PiecePos, seat: HomeSeat): string | null {
+  if (pos.kind === 'track') return `track:${pos.index}`
+  if (pos.kind === 'home') return `home:${seat}:${pos.index}`
+  return null
+}
+
+/** Stack slot for a piece among peers on the same cell in `pieces`. */
+export function stackPlacement(
+  pieces: PiecePos[][],
+  seats: HomeSeat[],
+  playerIndex: number,
+  pieceIndex: number,
+): { stackIndex: number; stackCount: number } {
+  const seat = seats[playerIndex]!
+  const pos = pieces[playerIndex]![pieceIndex]!
+  const key = occupancyKey(pos, seat)
+  if (!key) return { stackIndex: 0, stackCount: 1 }
+
+  let stackIndex = 0
+  let stackCount = 0
+  for (let p = 0; p < pieces.length; p++) {
+    const s = seats[p]!
+    for (let i = 0; i < pieces[p]!.length; i++) {
+      if (occupancyKey(pieces[p]![i]!, s) !== key) continue
+      if (p === playerIndex && i === pieceIndex) stackIndex = stackCount
+      stackCount++
+    }
+  }
+  return { stackIndex, stackCount: Math.max(1, stackCount) }
+}
 
 /** Narrow track-case size; pieces fit in one case. */
 export const CASE_SIZE = VISUAL_THIRD / ARM_LENGTH
 export const PIECE_R = CASE_SIZE * 0.42
+/** Expanded tap/click radius; wider than the token for mobile. */
+export const PIECE_HIT_R = PIECE_R * 2.5
 const COIN_INSET = VISUAL_THIRD * 0.28
-const STACK_OFFSET = CASE_SIZE * 0.18
+/**
+ * Gap between centers when 2+ pieces share a cell (blockade).
+ * ≈ 2× outer token radius so tokens sit side by side with a hairline gap.
+ */
+const STACK_OFFSET = PIECE_R * 2.25
+/** Inset from the inner cell edge for case numbers. */
+export const CASE_LABEL_EDGE_PAD = 0.1
+
+/** Offset axis across the corridor (perpendicular to travel). */
+function stackAxis(col: number, row: number): 'x' | 'y' {
+  const inCenterCol = col >= CENTER_START && col <= CENTER_END
+  const inCenterRow = row >= CENTER_START && row <= CENTER_END
+  // Horizontal arm: path runs along X → place pieces along Y.
+  if (inCenterRow && !inCenterCol) return 'y'
+  // Vertical arm (and home corridors on MID): path along Y → place along X.
+  return 'x'
+}
+
+/**
+ * Delta toward the board center, along the corridor’s inward axis so labels
+ * on the same lane stay aligned. Arm tips on MID fall back to along-arm.
+ */
+export function towardBoardCenter(
+  col: number,
+  row: number,
+  amount: number,
+): { x: number; y: number } {
+  const dx = Math.sign(MID - col)
+  const dy = Math.sign(MID - row)
+  if (stackAxis(col, row) === 'y') {
+    if (dy !== 0) return { x: 0, y: dy * amount }
+    return { x: dx * amount, y: 0 }
+  }
+  if (dx !== 0) return { x: dx * amount, y: 0 }
+  return { x: 0, y: dy * amount }
+}
 
 /** Local 2×2 nest slot centers (relative to nest origin). */
 export const NEST_SLOT_LOCAL: { x: number; y: number }[] = [
@@ -50,8 +119,8 @@ function goalCentroid(seat: HomeSeat, middleShrink: number): { x: number; y: num
 }
 
 /**
- * SVG center for a piece. `stackIndex` / `stackCount` nudge stacked pieces
- * on the same track/home cell.
+ * SVG center for a piece. `stackIndex` / `stackCount` place shared-cell pieces
+ * side by side across the corridor (X on vertical arms, Y on horizontal).
  */
 export function pieceCenter(
   pos: PiecePos,
@@ -62,6 +131,7 @@ export function pieceCenter(
   stackCount = 1,
 ): { x: number; y: number } {
   let base: { x: number; y: number }
+  let cell: { col: number; row: number } | null = null
 
   switch (pos.kind) {
     case 'nest': {
@@ -71,12 +141,12 @@ export function pieceCenter(
       break
     }
     case 'track': {
-      const cell = TRACK_CELLS[pos.index]
+      cell = TRACK_CELLS[pos.index]
       base = cellCenter(cell.col, cell.row, middleShrink)
       break
     }
     case 'home': {
-      const cell = homeStretch(seat)[pos.index]
+      cell = homeStretch(seat)[pos.index]
       base = cellCenter(cell.col, cell.row, middleShrink)
       break
     }
@@ -93,10 +163,14 @@ export function pieceCenter(
     }
   }
 
-  if (stackCount > 1 && (pos.kind === 'track' || pos.kind === 'home')) {
-    const dx = (stackIndex - (stackCount - 1) / 2) * STACK_OFFSET
-    return { x: base.x + dx, y: base.y - dx * 0.35 }
+  if (stackCount > 1 && cell) {
+    const delta = (stackIndex - (stackCount - 1) / 2) * STACK_OFFSET
+    if (stackAxis(cell.col, cell.row) === 'y') {
+      return { x: base.x, y: base.y + delta }
+    }
+    return { x: base.x + delta, y: base.y }
   }
 
+  // Single piece: centered on the cell.
   return base
 }

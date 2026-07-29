@@ -108,7 +108,8 @@ h1 {
   max-width: 100%;
   max-height: 100%;
   position: relative;
-  filter: drop-shadow(0 12px 40px rgb(0 0 0 / 35%));
+  /* box-shadow avoids filtering the animated SVG subtree each frame */
+  box-shadow: 0 12px 40px rgb(0 0 0 / 35%);
 }
 
 @supports not (width: 1cqw) {
@@ -123,6 +124,8 @@ h1 {
   display: block;
   width: 100%;
   height: 100%;
+  /* Isolate paint so piece transforms don't dirty the static board layer. */
+  contain: layout paint;
 }
 
 .board-surface {
@@ -238,6 +241,57 @@ h1 {
   align-self: center;
 }
 
+.rules-dialog {
+  width: min(92vw, 420px);
+  max-height: min(88vh, 640px);
+}
+
+.rules-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  overflow: auto;
+  min-height: 0;
+  padding-right: 0.15rem;
+}
+
+.rules-subtitle {
+  margin: 0;
+  font-size: 0.9rem;
+  opacity: 0.85;
+}
+
+.rules-section {
+  margin: 0;
+}
+
+.rules-section-heading {
+  margin: 0 0 0.35rem;
+  font-family: Fraunces, Georgia, serif;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.rules-list {
+  margin: 0;
+  padding-left: 1.15rem;
+  font-size: 0.9rem;
+}
+
+.rules-list li + li {
+  margin-top: 0.3rem;
+}
+
+.rules-status {
+  margin: 0;
+  font-size: 0.95rem;
+  opacity: 0.9;
+}
+
+.rules-status--error {
+  color: color-mix(in srgb, #ff8a7a 80%, var(--ink));
+}
+
 .settings-box {
   margin: 0;
   padding: 0;
@@ -306,6 +360,77 @@ h1 {
 
 .settings-btn:hover {
   background: color-mix(in srgb, var(--bg) 35%, #1a2e1a);
+}
+
+.settings-box input[type='checkbox'] {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: color-mix(in srgb, var(--ink) 70%, #21ca58);
+  cursor: pointer;
+}
+
+.settings-hint {
+  margin: 0.45rem 0 0;
+  font-size: 0.8rem;
+  opacity: 0.75;
+}
+
+.debug-dice-dialog {
+  --die-face: #f4f0e8;
+  --die-pip: #1a1a1a;
+  width: min(96vw, 400px);
+}
+
+.debug-dice-dialog .settings-hint {
+  margin: 0;
+}
+
+.debug-dice-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.debug-dice-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.3rem;
+}
+
+.debug-die-pick {
+  display: grid;
+  place-items: center;
+  padding: 0.2rem;
+  margin: 0;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.debug-die-pick:hover {
+  border-color: color-mix(in srgb, var(--ink) 35%, transparent);
+}
+
+.debug-die-pick:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--ink) 55%, #21ca58);
+  outline-offset: 1px;
+}
+
+.debug-die-pick--selected {
+  border-color: color-mix(in srgb, var(--ink) 75%, #21ca58);
+  background: color-mix(in srgb, #21ca58 18%, transparent);
+}
+
+.debug-die-pick .die-face {
+  width: 2.15rem;
+  height: 2.15rem;
+  --pip-gap: 0.12rem;
+}
+
+.debug-die-pick .die-pip {
+  width: 0.32rem;
+  height: 0.32rem;
 }
 
 .play-area {
@@ -405,6 +530,30 @@ h1 {
   background: color-mix(in srgb, var(--accent) 55%, #1a2e1a);
 }
 
+.setup-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  width: 100%;
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.35;
+  cursor: pointer;
+  text-align: left;
+}
+
+.setup-option input {
+  margin-top: 0.2rem;
+  flex-shrink: 0;
+}
+
+.setup-option-hint {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.8rem;
+  opacity: 0.75;
+}
+
 .board-dice {
   --dice-bubble: #5a3428;
   --die-face: #f4f0e8;
@@ -425,6 +574,12 @@ h1 {
   padding: 0;
   max-width: 18rem;
   min-width: 0;
+  transition:
+    top 0.45s ease,
+    right 0.45s ease,
+    bottom 0.45s ease,
+    left 0.45s ease,
+    transform 0.45s ease;
 }
 
 /* Flush to board corners — above/below nest edges */
@@ -450,6 +605,24 @@ h1 {
   bottom: 0;
   right: 0.2%;
   transform: translateY(calc(100% + 0.2rem));
+}
+
+/* Finished: dice gone — stay outside the board; avatar occupies the old dice spot. */
+.board-dice-slot--finished {
+  max-width: none;
+  pointer-events: none;
+}
+
+.board-dice-slot--finished .player-dice-row {
+  align-items: center;
+}
+
+.board-dice-slot--finished .player-avatar {
+  box-shadow: 0 1px 4px rgb(0 0 0 / 28%);
+}
+
+.board-dice-slot--finished .player-dice-name {
+  opacity: 0.9;
 }
 
 .board-dice-slot--active .dice-bubble {
@@ -487,62 +660,78 @@ h1 {
 }
 
 .dice-roll-arrow {
+  /* Block arrow (head + shaft), overlaid on the board nest toward the dice. */
+  --arrow-w: 4rem;
+  --arrow-h: 3.85rem;
+  --arrow-border: #163d22;
+  --arrow-grad-top: #7ae08f;
+  --arrow-grad-bottom: #2fa84e;
+  /* How far onto the board from the dice bubble edge */
+  --arrow-board-inset: 0.55rem;
   position: absolute;
   left: 50%;
-  width: 0;
-  height: 0;
-  border-style: solid;
+  width: var(--arrow-w);
+  height: var(--arrow-h);
+  overflow: visible;
   opacity: 0;
   pointer-events: none;
   z-index: 2;
   transition: opacity 0.12s ease;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 35%));
 }
 
+.dice-roll-arrow__border {
+  fill: var(--arrow-border);
+}
+
+/* Top seats: arrow below dice (over the board), pointing up at the bubble */
 .dice-roll-arrow--nw,
 .dice-roll-arrow--ne {
-  bottom: calc(100% + 0.35rem);
+  top: calc(100% + var(--arrow-board-inset));
   transform: translateX(-50%);
-  border-width: 1.35rem 0.85rem 0 0.85rem;
-  border-color: var(--roll-arrow) transparent transparent transparent;
-  filter: drop-shadow(0 2px 2px rgb(0 0 0 / 35%));
 }
 
+/* Bottom seats: arrow above dice (over the board), pointing down at the bubble */
 .dice-roll-arrow--sw,
 .dice-roll-arrow--se {
-  top: calc(100% + 0.35rem);
-  transform: translateX(-50%);
-  border-width: 0 0.85rem 1.35rem 0.85rem;
-  border-color: transparent transparent var(--roll-arrow) transparent;
-  filter: drop-shadow(0 -2px 2px rgb(0 0 0 / 35%));
+  bottom: calc(100% + var(--arrow-board-inset));
+  transform: translateX(-50%) rotate(180deg);
 }
 
 .dice-roll-arrow--visible {
   opacity: 1;
-  animation: dice-arrow-bounce 0.85s ease-in-out infinite;
+  /* Same purple halo as playable pieces / dice roll prompt */
+  filter:
+    drop-shadow(0 0 2px var(--piece-playable))
+    drop-shadow(0 0 5px var(--piece-playable))
+    drop-shadow(0 0 10px color-mix(in srgb, var(--piece-playable) 75%, transparent))
+    drop-shadow(0 1px 1px rgb(0 0 0 / 35%));
+  animation: dice-arrow-bounce-toward 0.85s ease-in-out infinite;
 }
 
-@keyframes dice-arrow-bounce {
+/* Bounce toward the dice bubble (up for top seats) */
+@keyframes dice-arrow-bounce-toward {
   0%,
   100% {
     translate: 0 0;
   }
   50% {
-    translate: 0 0.35rem;
+    translate: 0 -0.4rem;
   }
 }
 
 .dice-roll-arrow--sw.dice-roll-arrow--visible,
 .dice-roll-arrow--se.dice-roll-arrow--visible {
-  animation-name: dice-arrow-bounce-up;
+  animation-name: dice-arrow-bounce-toward-down;
 }
 
-@keyframes dice-arrow-bounce-up {
+@keyframes dice-arrow-bounce-toward-down {
   0%,
   100% {
     translate: 0 0;
   }
   50% {
-    translate: 0 -0.35rem;
+    translate: 0 0.4rem;
   }
 }
 
@@ -652,10 +841,21 @@ h1 {
   white-space: nowrap;
 }
 
+.player-dice-name-label {
+  position: relative;
+  display: inline-block;
+}
+
 .dice-doubles {
+  position: absolute;
+  left: 100%;
+  top: 50%;
+  transform: translateY(-50%);
   font-weight: 400;
   font-size: 0.85rem;
   opacity: 0.85;
+  white-space: nowrap;
+  pointer-events: none;
 }
 
 .turn-swatch,
@@ -743,18 +943,48 @@ h1 {
 }
 
 .die-face--tumbling {
-  animation: die-tumble 0.15s ease-in-out infinite;
+  animation: die-tumble 0.3s cubic-bezier(0.33, 0.1, 0.25, 1) both;
+  will-change: transform;
+}
+
+.die-face--locked {
+  opacity: 0.45;
+}
+
+.die-face--bonus {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--accent) 35%, var(--die-face));
+  box-shadow: 0 1px 3px rgb(0 0 0 / 35%);
+}
+
+.die-bonus-label {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--die-pip);
+  line-height: 1;
 }
 
 @keyframes die-tumble {
   0% {
-    transform: rotate(-8deg) scale(0.96);
+    transform: rotate(0deg) scale(1);
   }
-  50% {
-    transform: rotate(8deg) scale(1.02);
+  18% {
+    transform: rotate(-14deg) scale(0.94);
+  }
+  40% {
+    transform: rotate(12deg) scale(1.05);
+  }
+  62% {
+    transform: rotate(-9deg) scale(0.97);
+  }
+  82% {
+    transform: rotate(6deg) scale(1.02);
   }
   100% {
-    transform: rotate(-8deg) scale(0.96);
+    transform: rotate(0deg) scale(1);
   }
 }
 
@@ -929,6 +1159,81 @@ h1 {
   z-index: 2;
 }
 
+.finish-fireworks {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.finish-fireworks__shot {
+  position: absolute;
+  width: 0;
+  height: 0;
+  /* Stagger flash/sparks as a group via animation-delay inheritance. */
+}
+
+.finish-fireworks__flash {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin: -0.875rem 0 0 -0.875rem;
+  border-radius: 50%;
+  opacity: 0;
+  animation: finish-flash 0.9s ease-out forwards;
+  animation-delay: var(--shot-delay, 0ms);
+  box-shadow: 0 0 28px 10px color-mix(in srgb, currentColor 55%, transparent);
+}
+
+.finish-fireworks__spark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0.55rem;
+  height: 0.55rem;
+  margin: -0.275rem 0 0 -0.275rem;
+  border-radius: 50%;
+  background: var(--spark-hue);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--spark-hue) 70%, white);
+  opacity: 0;
+  animation: finish-spark 1.85s ease-out forwards;
+  animation-delay: calc(var(--shot-delay, 0ms) + var(--spark-delay));
+  transform: rotate(var(--spark-angle)) translateY(0) scale(0.4);
+}
+
+@keyframes finish-flash {
+  0% {
+    opacity: 0.95;
+    transform: scale(0.35);
+  }
+  45% {
+    opacity: 0.7;
+    transform: scale(1.55);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+
+@keyframes finish-spark {
+  0% {
+    opacity: 1;
+    transform: rotate(var(--spark-angle)) translateY(0) scale(0.7);
+  }
+  65% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--spark-angle)) translateY(calc(-1 * var(--spark-travel)))
+      scale(0.2);
+  }
+}
+
 .win-message {
   margin: 0;
   display: flex;
@@ -940,39 +1245,181 @@ h1 {
   text-transform: capitalize;
 }
 
+.win-standings {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 1rem;
+  text-transform: capitalize;
+}
+
+.win-standings li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
 .piece--moving {
   pointer-events: none;
+  will-change: transform;
+}
+
+.capture-burst {
+  position: absolute;
+  z-index: 5;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.capture-burst__flash {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1.35rem;
+  height: 1.35rem;
+  margin: -0.675rem 0 0 -0.675rem;
+  border-radius: 50%;
+  background: #ffd36b;
+  box-shadow: 0 0 14px 5px color-mix(in srgb, #ff8a5c 65%, transparent);
+  opacity: 0;
+  animation: capture-flash 0.42s ease-out forwards;
+}
+
+.capture-burst__ring {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0.9rem;
+  height: 0.9rem;
+  margin: -0.45rem 0 0 -0.45rem;
+  border-radius: 50%;
+  border: 2px solid #ff4d2e;
+  opacity: 0;
+  animation: capture-ring 0.45s ease-out forwards;
+}
+
+.capture-burst__spark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0.38rem;
+  height: 0.38rem;
+  margin: -0.19rem 0 0 -0.19rem;
+  border-radius: 50%;
+  background: var(--spark-hue);
+  box-shadow: 0 0 5px color-mix(in srgb, var(--spark-hue) 70%, white);
+  opacity: 0;
+  animation: capture-spark 0.45s ease-out forwards;
+  animation-delay: var(--spark-delay);
+  transform: rotate(var(--spark-angle)) translateY(0) scale(0.5);
+}
+
+@keyframes capture-flash {
+  0% {
+    opacity: 1;
+    transform: scale(0.25);
+  }
+  40% {
+    opacity: 0.9;
+    transform: scale(1.15);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
+
+@keyframes capture-ring {
+  0% {
+    opacity: 0.95;
+    transform: scale(0.4);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}
+
+@keyframes capture-spark {
+  0% {
+    opacity: 1;
+    transform: rotate(var(--spark-angle)) translateY(0) scale(0.85);
+  }
+  70% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--spark-angle)) translateY(calc(-1 * var(--spark-travel)))
+      scale(0.25);
+  }
 }
 
 .piece-highlight {
-  stroke: var(--accent);
+  pointer-events: none;
+  transform-box: fill-box;
+  transform-origin: center;
 }
 
-.piece--playable .piece-highlight {
-  stroke: var(--piece-playable);
-  filter: drop-shadow(0 0 0.04px var(--piece-playable));
+.piece--flash .piece-highlight {
+  animation: piece-playable-flash 0.4s ease-out;
 }
 
-.piece--selected .piece-highlight {
-  stroke: var(--accent);
-  filter: drop-shadow(0 0 0.04px var(--accent));
+@keyframes piece-playable-flash {
+  0% {
+    opacity: 0.35;
+    transform: scale(0.85);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.4);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 .piece-die-label {
   fill: #fff;
+  stroke: rgb(0 0 0 / 80%);
+  paint-order: stroke fill;
   text-anchor: middle;
   dominant-baseline: central;
   font-weight: 700;
   letter-spacing: -0.02em;
   pointer-events: none;
   user-select: none;
-  /* Screen-pixel shadows — board units are tiny, so CSS px works here */
-  filter:
-    drop-shadow(0 0 2px rgba(0, 0, 0, 0.75))
-    drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55));
 }
 
 .piece-crown {
   pointer-events: none;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .die-face--tumbling,
+  .dice-roll-arrow--visible,
+  .piece--flash .piece-highlight,
+  .capture-burst__flash,
+  .capture-burst__ring,
+  .capture-burst__spark,
+  .finish-fireworks__flash,
+  .finish-fireworks__spark {
+    animation: none !important;
+  }
+
+  .board-dice-slot {
+    transition: none;
+  }
+
+  .piece--moving {
+    will-change: auto;
+  }
+}
+
 

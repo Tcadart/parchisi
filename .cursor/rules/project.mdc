@@ -13,19 +13,21 @@ Trust `AGENTS.md`. Prefer opening named files over tree walks / broad greps.
 
 | Change | File |
 |--------|------|
-| Legality, capture, turns, win | `src/game/rules/` |
-| Starts, safes, exits, nest=5 | `src/game/constants.ts` |
-| Cross path / cell coords | `src/game/boardLayout.ts` |
+| Legality, capture, turns, bonuses, win | `src/game/rules/` |
+| Nest=5, +10/+20, exits | `src/game/rules/regular.ts` |
+| Starts, safes, path coords | `src/game/boardLayout.ts` |
+| Colors, grid, `TRACK_LENGTH` | `src/game/constants.ts` |
 | Wire UI → rules | `src/App.tsx` |
 | Board render / piece clicks | `src/components/Board.tsx` |
-| Dice UI | `src/components/DicePanel.tsx` |
+| Dice UI | `src/components/PlayerDice.tsx` |
 
 ## House rules (0-based code, 1–68 UI)
 
-- Two dice; leave nest on **5**.
+- Two dice; leave nest on **5** (one die, or both summing to 5). Sum-to-5 auto-enters when possible; single 5 optional.
 - Starts display 5/22/39/56 (Y/B/R/G). Safes 12/17/29/34/46/51/63/68. Home stretch = middle of each arm.
-- Safe = starts + gray circles. Blockade = 2 same color. Doubles extra turn; 3 doubles penalty.
-- Exact finish. Logic in `src/game/*`; keep components thin.
+- Safe = starts + gray circles. No capture on safe except nest-exit onto start (single opponent). Capture → +20; finish → +10.
+- Blockade = 2 same color on track (not home). Doubles extra turn; 3 doubles penalty.
+- Exact finish. Home corridor: own pieces may share / pass cells. Logic in `src/game/*`; keep components thin.
 
 ## Agent habits
 

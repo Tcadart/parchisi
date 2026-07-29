@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import Board from './components/Board'
+import DebugDicePicker from './components/DebugDicePicker'
+import FinishFireworks from './components/FinishFireworks'
+import FullscreenToggle from './components/FullscreenToggle'
 import PlayerDice from './components/PlayerDice'
+import RulesInfo from './components/RulesInfo'
 import SettingsBox from './components/SettingsBox'
 import SetupScreen from './components/SetupScreen'
 import WinScreen from './components/WinScreen'
@@ -8,32 +12,35 @@ import {
   DEFAULT_BOARD_SETTINGS,
   type BoardSettings,
 } from './game/boardSettings'
+import type { PlayerColor } from './game/constants'
 import {
   seatColorsForCombo,
   type HomeSeat,
 } from './game/homeSeats'
 import { seatsForPlayerCount } from './game/pieceLayout'
-import { getRules } from './game/rules'
+import { isDoubles } from './game/dice'
+import {
+  CAPTURE_BONUS,
+  FINISH_BONUS,
+  forcedSumNestExitMove,
+  getRules,
+  MAX_CONSECUTIVE_DOUBLES,
+} from './game/rules'
 import {
   loadSession,
   saveSession,
   SESSION_VERSION,
   type PersistedSession,
 } from './game/sessionPersist'
+import { playSound, setSoundEnabled } from './game/sounds'
 import type { GameState, LegalMove } from './game/types'
 
 const rules = getRules('regular')
 const ROLL_ANIM_MS = 300
-/** Pause between chained auto-moves (one die at a time). */
-const BETWEEN_AUTO_MOVES_MS = 180
+/** Pause after an unplayable roll so the faces are readable before the next seat. */
+const UNPLAYABLE_ROLL_PAUSE_MS = 500
 
 const CORNER_SEATS: HomeSeat[] = ['nw', 'ne', 'sw', 'se']
-
-function sleep(ms: number) {
-  return new Promise<void>((resolve) => {
-    window.setTimeout(resolve, ms)
-  })
-}
 
 /** Load session once so lazy useState initializers share the same snapshot. */
 let bootSession: PersistedSession | null | undefined
@@ -57,7 +64,7 @@ function posKey(to: LegalMove['to']): string {
   }
 }
 
-/** Collapse moves that differ only by dieIndex (e.g. doubles). */
+/** Collapse moves that differ only by which die index (e.g. doubles). */
 function uniqueMoves(moves: LegalMove[]): LegalMove[] {
   const seen = new Map<string, LegalMove>()
   for (const m of moves) {
@@ -76,12 +83,6 @@ function uniqueMovesForPiece(
   )
 }
 
-function soleUniqueMove(state: GameState): LegalMove | null {
-  const moves = uniqueMoves(rules.listLegalMoves(state))
-  if (moves.length !== 1) return null
-  return moves[0] ?? null
-}
-
 function solePlayablePiece(state: GameState): number | null {
   const moves = rules.listLegalMoves(state)
   const indexes = new Set(moves.map((m) => m.pieceIndex))
@@ -94,9 +95,14 @@ function App() {
     () => getBootSession()?.settings ?? DEFAULT_BOARD_SETTINGS,
   )
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [rulesOpen, setRulesOpen] = useState(false)
   const [quitConfirmOpen, setQuitConfirmOpen] = useState(false)
+  const [debugDiceOpen, setDebugDiceOpen] = useState(false)
   const [playerCount, setPlayerCount] = useState<2 | 3 | 4>(
     () => getBootSession()?.playerCount ?? 4,
+  )
+  const [playUntilOneLeft, setPlayUntilOneLeft] = useState(
+    () => getBootSession()?.playUntilOneLeft ?? true,
   )
   const [game, setGame] = useState<GameState | null>(
     () => getBootSession()?.game ?? null,
@@ -112,38 +118,75 @@ function App() {
   )
   const [isRollingAnim, setIsRollingAnim] = useState(false)
   const [isPieceAnim, setIsPieceAnim] = useState(false)
-  const [isAutoMoving, setIsAutoMoving] = useState(false)
+  const [playableFlashId, setPlayableFlashId] = useState(0)
   const [rollingPlayerIndex, setRollingPlayerIndex] = useState<number | null>(
     null,
   )
+  /** Locks input after an unplayable roll while we still show that seat's faces. */
+  const [rollHandoffLock, setRollHandoffLock] = useState(false)
+  const [finishBurst, setFinishBurst] = useState<{
+    id: number
+    color: PlayerColor
+    shotCount: 1 | 3
+  } | null>(null)
   const rollTimerRef = useRef<number | null>(null)
-  const autoMoveGenRef = useRef(0)
-  const pieceAnimRef = useRef({
-    animating: false,
-    waiters: [] as Array<() => void>,
-  })
+  const pendingFinishRef = useRef<{
+    color: PlayerColor
+    shotCount: 1 | 3
+  } | null>(null)
+  const finishBurstIdRef = useRef(0)
+  /** Bumped when a roll is taken (or game reset); your-turn plays once per id. */
+  const rollOpportunityRef = useRef(0)
+  const playedRollOpportunityRef = useRef<number | null>(null)
 
   useEffect(() => {
     return () => {
       if (rollTimerRef.current !== null) {
         window.clearTimeout(rollTimerRef.current)
       }
-      autoMoveGenRef.current += 1
     }
   }, [])
+
+  setSoundEnabled(settings.soundEnabled)
 
   useEffect(() => {
     saveSession({
       version: SESSION_VERSION,
       settings,
       playerCount,
+      playUntilOneLeft,
       game,
       playerLastRolls,
     })
-  }, [settings, playerCount, game, playerLastRolls])
+  }, [settings, playerCount, playUntilOneLeft, game, playerLastRolls])
+
+  // Only when the player must roll (green arrow), after anim/UI settles — once per roll.
+  const needsDiceRoll =
+    game !== null &&
+    game.phase === 'rolling' &&
+    !isRollingAnim &&
+    !isPieceAnim &&
+    !rollHandoffLock &&
+    !debugDiceOpen
+
+  useEffect(() => {
+    if (!needsDiceRoll) return
+    const opportunity = rollOpportunityRef.current
+    const t = window.setTimeout(() => {
+      if (playedRollOpportunityRef.current === opportunity) return
+      playedRollOpportunityRef.current = opportunity
+      playSound('yourTurn')
+    }, 120)
+    return () => window.clearTimeout(t)
+  }, [needsDiceRoll])
 
   const seatColors = seatColorsForCombo(settings.homeColorCombo)
-  const legal = game ? rules.listLegalMoves(game) : []
+  const inputLocked =
+    isRollingAnim || isPieceAnim || rollHandoffLock || debugDiceOpen
+  const legal =
+    game && game.phase === 'moving' && !inputLocked
+      ? rules.listLegalMoves(game)
+      : []
   const playablePieceIndexes = new Set(legal.map((m) => m.pieceIndex))
   const playableDieValues = new Map<number, number[]>()
   for (const move of legal) {
@@ -158,11 +201,10 @@ function App() {
     values.sort((a, b) => a - b)
   }
   const pickerMoves =
-    selectedPieceIndex === null
+    selectedPieceIndex === null || game === null
       ? []
-      : legal.filter((m) => m.pieceIndex === selectedPieceIndex)
+      : uniqueMovesForPiece(game, selectedPieceIndex)
 
-  const inputLocked = isRollingAnim || isPieceAnim || isAutoMoving
   const showPlayable =
     game !== null && game.phase === 'moving' && !inputLocked
   const playableForUi = showPlayable ? playablePieceIndexes : new Set<number>()
@@ -176,121 +218,137 @@ function App() {
     game !== null && game.winner !== null
       ? seatColors[game.seats[game.winner]]
       : null
+  const standings =
+    game !== null && game.phase === 'won'
+      ? game.finishOrder.map((i) => seatColors[game.seats[i]])
+      : []
 
   function clearRollTimer() {
     if (rollTimerRef.current !== null) {
       window.clearTimeout(rollTimerRef.current)
       rollTimerRef.current = null
     }
+    setRollHandoffLock(false)
   }
 
-  function cancelAutoMoves() {
-    autoMoveGenRef.current += 1
-    setIsAutoMoving(false)
+  function triggerFinishFireworks(color: PlayerColor, shotCount: 1 | 3) {
+    finishBurstIdRef.current += 1
+    setFinishBurst({ id: finishBurstIdRef.current, color, shotCount })
   }
 
   function handlePieceAnimChange(animating: boolean) {
     setIsPieceAnim(animating)
-    pieceAnimRef.current.animating = animating
-    if (!animating) {
-      const waiters = pieceAnimRef.current.waiters
-      pieceAnimRef.current.waiters = []
-      for (const w of waiters) w()
+    if (!animating && pendingFinishRef.current) {
+      const pending = pendingFinishRef.current
+      pendingFinishRef.current = null
+      triggerFinishFireworks(pending.color, pending.shotCount)
     }
   }
 
-  /** Wait for Board motion after a `setGame` that moved pieces. */
-  async function waitForMoveAnimation(): Promise<void> {
-    const started = performance.now()
-    while (
-      !pieceAnimRef.current.animating &&
-      performance.now() - started < 120
-    ) {
-      await new Promise<void>((r) => requestAnimationFrame(() => r()))
-    }
-    if (!pieceAnimRef.current.animating) return
-    await new Promise<void>((resolve) => {
-      pieceAnimRef.current.waiters.push(resolve)
-    })
-  }
-
-  /**
-   * Apply `firstMove` (if any), then any further sole legal moves one die at a
-   * time: animate each, pause, then the next.
-   */
-  async function continueNoChoice(
-    state: GameState,
-    firstMove?: LegalMove,
-  ): Promise<void> {
-    const gen = ++autoMoveGenRef.current
-    let current = state
-    let move = firstMove ?? soleUniqueMove(current)
-
-    if (!move) {
-      setSelectedPieceIndex(solePlayablePiece(current))
-      return
-    }
-
-    setIsAutoMoving(true)
-    setSelectedPieceIndex(null)
-
-    let pauseBefore = false
-    while (move && current.phase === 'moving') {
-      if (gen !== autoMoveGenRef.current) return
-
-      if (pauseBefore) {
-        await sleep(BETWEEN_AUTO_MOVES_MS)
-        if (gen !== autoMoveGenRef.current) return
-      }
-
-      current = rules.applyMove(current, move)
-      setGame(current)
-      await waitForMoveAnimation()
-      if (gen !== autoMoveGenRef.current) return
-
-      pauseBefore = true
-      move = current.phase === 'moving' ? soleUniqueMove(current) : null
-    }
-
-    if (gen !== autoMoveGenRef.current) return
+  /** Apply one move; highlight sole playable piece if another die remains. */
+  function applyPlayerMove(state: GameState, move: LegalMove) {
+    const next = rules.applyMove(state, move)
+    setGame(next)
     setSelectedPieceIndex(
-      current.phase === 'moving' ? solePlayablePiece(current) : null,
+      next.phase === 'moving' ? solePlayablePiece(next) : null,
     )
-    setIsAutoMoving(false)
+    if (move.value === CAPTURE_BONUS) {
+      playSound('hallelujah')
+    }
+    if (move.value === FINISH_BONUS) {
+      playSound('plus10Bonus')
+    }
+    if (move.to.kind === 'finished') {
+      const colorFinished = next.finishOrder.length > state.finishOrder.length
+      pendingFinishRef.current = {
+        color: seatColors[state.seats[move.playerIndex]],
+        shotCount: colorFinished ? 3 : 1,
+      }
+    }
   }
+
+  /** Sum-to-5 nest exit is forced and auto-played (no piece click). */
+  function applyForcedSumNestExit(state: GameState): boolean {
+    const forced = forcedSumNestExitMove(state)
+    if (!forced) return false
+    applyPlayerMove(state, forced)
+    return true
+  }
+
+  // After roll (or session restore): auto-enter on a composed 5.
+  useEffect(() => {
+    if (!game || game.phase !== 'moving' || isRollingAnim || isPieceAnim) return
+    applyForcedSumNestExit(game)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run when game/anim flags change
+  }, [game, isRollingAnim, isPieceAnim])
+
+  // If a finish move never started a piece animation, still burst shortly after.
+  useEffect(() => {
+    if (!pendingFinishRef.current) return
+    const t = window.setTimeout(() => {
+      if (!pendingFinishRef.current || isPieceAnim) return
+      const pending = pendingFinishRef.current
+      pendingFinishRef.current = null
+      triggerFinishFireworks(pending.color, pending.shotCount)
+    }, 100)
+    return () => window.clearTimeout(t)
+  }, [game, isPieceAnim])
 
   function startGame() {
     clearRollTimer()
-    cancelAutoMoves()
     const seats = seatsForPlayerCount(playerCount)
     setSelectedPieceIndex(null)
     setIsRollingAnim(false)
     setIsPieceAnim(false)
     setRollingPlayerIndex(null)
     setPlayerLastRolls(seats.map(() => null))
-    setGame(rules.createInitialState(seats))
+    pendingFinishRef.current = null
+    setFinishBurst(null)
+    rollOpportunityRef.current += 1
+    playedRollOpportunityRef.current = null
+    setGame(
+      rules.createInitialState(
+        seats,
+        playUntilOneLeft ? 'untilOneLeft' : 'firstWins',
+      ),
+    )
   }
 
   function newGame() {
     clearRollTimer()
-    cancelAutoMoves()
     setQuitConfirmOpen(false)
+    setDebugDiceOpen(false)
     setSelectedPieceIndex(null)
     setIsRollingAnim(false)
     setIsPieceAnim(false)
     setRollingPlayerIndex(null)
     setPlayerLastRolls([])
+    pendingFinishRef.current = null
+    setFinishBurst(null)
+    rollOpportunityRef.current += 1
+    playedRollOpportunityRef.current = null
     setGame(null)
   }
 
-  function handleRoll() {
-    if (!game || game.phase !== 'rolling' || inputLocked) return
+  function applyRoll(roll?: [number, number]) {
+    if (!game || game.phase !== 'rolling') return
+    if (isRollingAnim || isPieceAnim || rollHandoffLock) return
+
+    const next = rules.rollDice(game, roll)
     const playerIndex = game.currentPlayer
+    const canPlay = next.phase === 'moving'
+    const tripleDoubles =
+      next.lastRoll !== null &&
+      isDoubles(next.lastRoll) &&
+      game.consecutiveDoubles + 1 >= MAX_CONSECUTIVE_DOUBLES
+    rollOpportunityRef.current += 1
+    playSound('rollingDice')
+    if (tripleDoubles) playSound('hoHoHo')
     setSelectedPieceIndex(null)
     setRollingPlayerIndex(playerIndex)
     setIsRollingAnim(true)
-    const next = rules.rollDice(game)
-    setGame(next)
+    // Defer turn advance when the roll is unplayable so faces stay readable.
+    if (canPlay) setGame(next)
     setPlayerLastRolls((prev) => {
       const copy = [...prev]
       copy[playerIndex] = next.lastRoll
@@ -298,18 +356,44 @@ function App() {
     })
     clearRollTimer()
     rollTimerRef.current = window.setTimeout(() => {
-      rollTimerRef.current = null
       setIsRollingAnim(false)
-      setRollingPlayerIndex(null)
-      if (next.phase === 'moving') {
-        void continueNoChoice(next)
+      if (canPlay) {
+        rollTimerRef.current = null
+        setRollingPlayerIndex(null)
+        if (!forcedSumNestExitMove(next)) {
+          setSelectedPieceIndex(solePlayablePiece(next))
+          setPlayableFlashId((n) => n + 1)
+        }
+        return
       }
+      setRollHandoffLock(true)
+      rollTimerRef.current = window.setTimeout(() => {
+        rollTimerRef.current = null
+        setRollingPlayerIndex(null)
+        setRollHandoffLock(false)
+        setGame(next)
+      }, UNPLAYABLE_ROLL_PAUSE_MS)
     }, ROLL_ANIM_MS)
+  }
+
+  function handleRoll() {
+    if (!game || game.phase !== 'rolling' || inputLocked) return
+    if (settings.debugMode) {
+      setDebugDiceOpen(true)
+      return
+    }
+    applyRoll()
+  }
+
+  function handleDebugRollConfirm(roll: [number, number]) {
+    setDebugDiceOpen(false)
+    applyRoll(roll)
   }
 
   function handlePieceClick(pieceIndex: number) {
     if (!game || game.phase !== 'moving' || inputLocked) return
     if (!playablePieceIndexes.has(pieceIndex)) return
+    playSound('buttonClick')
     const unique = uniqueMovesForPiece(game, pieceIndex)
     if (unique.length === 1) {
       handlePickMove(unique[0]!)
@@ -318,9 +402,10 @@ function App() {
     setSelectedPieceIndex(pieceIndex)
   }
 
-  function handlePickMove(move: LegalMove) {
+  function handlePickMove(move: LegalMove, fromDiePicker = false) {
     if (!game || inputLocked) return
-    void continueNoChoice(game, move)
+    if (fromDiePicker) playSound('buttonClick')
+    applyPlayerMove(game, move)
   }
 
   function displayRoll(playerIndex: number): [number, number] | null {
@@ -333,15 +418,17 @@ function App() {
     const playerIndex = game.seats.indexOf(seat)
     if (playerIndex === -1) return null
 
-    const isActive = playerIndex === game.currentPlayer
+    const finished = rules.hasWon(game, playerIndex)
+    const isActive = !finished && playerIndex === game.currentPlayer
     const color = seatColors[seat]
     const lastRoll = displayRoll(playerIndex)
-    const isThisRolling =
-      isRollingAnim && rollingPlayerIndex === playerIndex
+    // Keep the roller undimmed through tumble and the unplayable-roll pause.
+    const showingThisRoll = rollingPlayerIndex === playerIndex
+    const isThisRolling = isRollingAnim && showingThisRoll
     // Grey out a prior turn's faces until this seat is mid-tumble or moving.
     const dimPrevious =
       lastRoll !== null &&
-      !isThisRolling &&
+      !showingThisRoll &&
       !(isActive && game.phase === 'moving')
 
     return (
@@ -351,6 +438,7 @@ function App() {
         color={color}
         playerNumber={playerIndex + 1}
         isActive={isActive}
+        finished={finished}
         phase={game.phase}
         lastRoll={lastRoll}
         remainingDice={game.remainingDice}
@@ -369,6 +457,44 @@ function App() {
   return (
     <div className={playing ? 'app app--playing' : 'app'}>
       <div className="app-toolbar">
+        <button
+          type="button"
+          className="settings-cog-btn"
+          onClick={() => setRulesOpen(true)}
+          aria-label="Game rules"
+        >
+          <svg
+            className="settings-cog-icon"
+            viewBox="0 0 24 24"
+            width="22"
+            height="22"
+            aria-hidden="true"
+          >
+            <path
+              fill="currentColor"
+              d="M11 7h2v2h-2V7Zm0 4h2v6h-2v-6Zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2Zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8Z"
+            />
+          </svg>
+        </button>
+        <button
+          type="button"
+          className="settings-cog-btn"
+          onClick={() => setSettingsOpen(true)}
+          aria-label="Board settings"
+        >
+          <svg
+            className="settings-cog-icon"
+            viewBox="0 0 24 24"
+            width="22"
+            height="22"
+            aria-hidden="true"
+          >
+            <path
+              fill="currentColor"
+              d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.07 7.07 0 0 0-1.63-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.59.24-1.13.55-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.71 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94L2.83 14.52a.5.5 0 0 0-.12.64l1.92 3.32c.14.24.43.34.68.24l2.39-.96c.5.39 1.04.71 1.63.94l.36 2.54c.05.24.26.42.5.42h3.84c.24 0 .45-.18.5-.42l.36-2.54c.59-.24 1.13-.55 1.63-.94l2.39.96c.25.1.54 0 .68-.24l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58ZM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2Z"
+            />
+          </svg>
+        </button>
         {playing ? (
           <button
             type="button"
@@ -390,25 +516,7 @@ function App() {
             </svg>
           </button>
         ) : null}
-        <button
-          type="button"
-          className="settings-cog-btn"
-          onClick={() => setSettingsOpen(true)}
-          aria-label="Board settings"
-        >
-          <svg
-            className="settings-cog-icon"
-            viewBox="0 0 24 24"
-            width="22"
-            height="22"
-            aria-hidden="true"
-          >
-            <path
-              fill="currentColor"
-              d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.07 7.07 0 0 0-1.63-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.59.24-1.13.55-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.71 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94L2.83 14.52a.5.5 0 0 0-.12.64l1.92 3.32c.14.24.43.34.68.24l2.39-.96c.5.39 1.04.71 1.63.94l.36 2.54c.05.24.26.42.5.42h3.84c.24 0 .45-.18.5-.42l.36-2.54c.59-.24 1.13-.55 1.63-.94l2.39.96c.25.1.54 0 .68-.24l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58ZM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2Z"
-            />
-          </svg>
-        </button>
+        <FullscreenToggle />
       </div>
 
       <h1>Parcheesi</h1>
@@ -417,6 +525,8 @@ function App() {
         <SetupScreen
           playerCount={playerCount}
           onPlayerCountChange={setPlayerCount}
+          playUntilOneLeft={playUntilOneLeft}
+          onPlayUntilOneLeftChange={setPlayUntilOneLeft}
           onStart={startGame}
         />
       ) : (
@@ -428,22 +538,33 @@ function App() {
                 caseNumberShift={settings.caseNumberShift}
                 homeColorCombo={settings.homeColorCombo}
                 middleShrink={settings.middleShrink}
+                animationSpeed={settings.animationSpeed}
                 game={game}
                 playablePieceIndexes={playableForUi}
                 playableDieValues={dieValuesForUi}
+                playableFlashId={playableFlashId}
                 selectedPieceIndex={selectedForUi}
                 pickerMoves={pickerForUi}
                 onPieceClick={handlePieceClick}
-                onPickMove={handlePickMove}
+                onPickMove={(move) => handlePickMove(move, true)}
                 onClearSelection={() => setSelectedPieceIndex(null)}
                 onPieceAnimChange={handlePieceAnimChange}
+                onCaptureBurst={() => playSound('capture')}
               />
               <div className="board-dice" aria-label="Player dice">
                 {CORNER_SEATS.map((seat) => renderSeatDice(seat))}
               </div>
-              {game.phase === 'won' && winnerColor ? (
+              {finishBurst ? (
+                <FinishFireworks
+                  key={finishBurst.id}
+                  color={finishBurst.color}
+                  shotCount={finishBurst.shotCount}
+                  onDone={() => setFinishBurst(null)}
+                />
+              ) : null}
+              {game.phase === 'won' && winnerColor && !finishBurst ? (
                 <WinScreen
-                  winnerColor={winnerColor}
+                  standings={standings}
                   onNewGame={newGame}
                 />
               ) : null}
@@ -452,11 +573,22 @@ function App() {
         </div>
       )}
 
+      {rulesOpen ? (
+        <RulesInfo variantId={rules.id} onClose={() => setRulesOpen(false)} />
+      ) : null}
+
       {settingsOpen ? (
         <SettingsBox
           settings={settings}
           onChange={setSettings}
           onClose={() => setSettingsOpen(false)}
+        />
+      ) : null}
+
+      {debugDiceOpen ? (
+        <DebugDicePicker
+          onConfirm={handleDebugRollConfirm}
+          onCancel={() => setDebugDiceOpen(false)}
         />
       ) : null}
 

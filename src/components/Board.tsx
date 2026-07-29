@@ -1,48 +1,52 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { COLORS, type PlayerColor } from '../game/constants'
+import { NEST_COLOR, VISUAL_SIZE } from '../game/boardLayout'
 import {
-  GRID,
-  HOME_SEATS,
-  NEST_COLOR,
-  NEST_ORIGINS,
-  SAFE_SQUARES,
-  START_SQUARES,
-  TRACK_CELLS,
-  VISUAL_SIZE,
-  VISUAL_THIRD,
-  cellCenter,
-  cellPolygon,
-  cellRect,
-  goalTrianglePoints,
-  homeStretch,
-  isCenterCell,
-  isCrossCell,
-  nestBackground,
-  nestPadBackground,
-  nestSlotBackground,
-  trackLabelAngle,
-} from '../game/boardLayout'
-import type { CaseNumberMode } from '../game/boardSettings'
-import { shiftedCaseNumber } from '../game/boardSettings'
+  ANIMATION_SPEED_DEFAULT,
+  type CaseNumberMode,
+} from '../game/boardSettings'
 import { seatColorsForCombo, type HomeSeat } from '../game/homeSeats'
 import {
-  NEST_SLOT_LOCAL,
   PIECE_R,
+  PIECE_HIT_R,
   CASE_SIZE,
+  occupancyKey,
   pieceCenter,
 } from '../game/pieceLayout'
-import { pathCells } from '../game/rules'
+import { isBonusValue, pathCells } from '../game/rules'
 import type { GameState, LegalMove, PiecePos } from '../game/types'
-import { pieceKey, usePieceMotion } from './usePieceMotion'
+import { CaptureBurstHost, type CaptureBurstHandle } from './CaptureBurst'
+import StaticBoard from './StaticBoard'
+import { pieceKey, usePieceMotion, type PieceVisual } from './usePieceMotion'
+
+function formatMoveValue(value: number): string {
+  return isBonusValue(value) ? `+${value}` : String(value)
+}
 
 const FRAME_PAD = 0.04
 const VIEW = VISUAL_SIZE + FRAME_PAD * 2
-const STROKE = 0.006
-const NEST_PAD_INSET = VISUAL_THIRD * 0.11
-const NEST_PAD_RX = VISUAL_THIRD * 0.14
-const NEST_SLOT_R = PIECE_R * 1.22
-/** Shared gold rim on all pieces (matches reference tokens). */
-const PIECE_RIM = '#E8C84A'
+/** Dark rim so pieces stay visible on matching nest/home colors. */
+const PIECE_RIM = COLORS.border
+const PIECE_STROKE_W = PIECE_R * 0.22
+/** Outer edge of the token (fill radius + half stroke). */
+const PIECE_OUTER_R = PIECE_R + PIECE_STROKE_W / 2
+/** Playable/selected glow extent; fades from rim to transparent. */
+const HIGHLIGHT_R = PIECE_R * 1.85
+/** Leave a thin gap between the token rim and the glow. */
+const HIGHLIGHT_GAP = PIECE_R * 0.12
+/** Fraction of glow radius where the colored ring begins (after the gap). */
+const HIGHLIGHT_INNER = (PIECE_OUTER_R + HIGHLIGHT_GAP) / HIGHLIGHT_R
+
+function pieceGlowStops(color: string) {
+  return (
+    <>
+      <stop offset={0} stopColor={color} stopOpacity={0} />
+      <stop offset={HIGHLIGHT_INNER} stopColor={color} stopOpacity={0} />
+      <stop offset={HIGHLIGHT_INNER} stopColor={color} stopOpacity={0.95} />
+      <stop offset={1} stopColor={color} stopOpacity={0} />
+    </>
+  )
+}
 const POPOVER_VIEW_PAD = 8
 const POPOVER_COVER_WEIGHT = 800
 const POPOVER_SIDES = ['top', 'bottom', 'right', 'left'] as const
@@ -177,24 +181,17 @@ function fitDiePopover(
   return best
 }
 
-function cellKey(col: number, row: number) {
-  return `${col},${row}`
-}
-
-/** Five-point star polygon points centered in a cell. */
-function starPoints(
-  cx: number,
-  cy: number,
-  outerR: number,
-  innerR: number,
-): string {
-  const pts: string[] = []
-  for (let i = 0; i < 10; i++) {
-    const r = i % 2 === 0 ? outerR : innerR
-    const a = -Math.PI / 2 + (i * Math.PI) / 5
-    pts.push(`${cx + Math.cos(a) * r},${cy + Math.sin(a) * r}`)
+/** Map a pointer event to SVG viewBox coordinates. */
+function clientToSvgPoint(
+  svg: SVGSVGElement,
+  clientX: number,
+  clientY: number,
+): Point {
+  const rect = svg.getBoundingClientRect()
+  return {
+    x: ((clientX - rect.left) / rect.width) * VIEW - FRAME_PAD,
+    y: ((clientY - rect.top) / rect.height) * VIEW - FRAME_PAD,
   }
-  return pts.join(' ')
 }
 
 /** Simple 3-point crown path centered at origin, sized to piece radius. */
@@ -212,96 +209,73 @@ function crownPath(r: number): string {
   ].join(' ')
 }
 
-function NestYard({ seat, color }: { seat: HomeSeat; color: PlayerColor }) {
-  const { x, y } = NEST_ORIGINS[seat]
-  const pad = VISUAL_THIRD - NEST_PAD_INSET * 2
-
-  return (
-    <g transform={`translate(${x} ${y})`}>
-      <rect
-        x={0}
-        y={0}
-        width={VISUAL_THIRD}
-        height={VISUAL_THIRD}
-        fill={nestBackground(color)}
-        stroke={COLORS.ink}
-        strokeWidth={STROKE}
-      />
-      <rect
-        x={NEST_PAD_INSET}
-        y={NEST_PAD_INSET}
-        width={pad}
-        height={pad}
-        rx={NEST_PAD_RX}
-        ry={NEST_PAD_RX}
-        fill={nestPadBackground(color)}
-      />
-      {NEST_SLOT_LOCAL.map((slot, i) => (
-        <circle
-          key={`slot-${seat}-${i}`}
-          cx={slot.x}
-          cy={slot.y}
-          r={NEST_SLOT_R}
-          fill={nestSlotBackground(color)}
-        />
-      ))}
-    </g>
-  )
-}
-
-function sameVisualSquare(
-  a: PiecePos,
-  seatA: HomeSeat,
-  b: PiecePos,
-  seatB: HomeSeat,
-): boolean {
-  if (a.kind === 'track' && b.kind === 'track') return a.index === b.index
-  if (a.kind === 'home' && b.kind === 'home') {
-    return seatA === seatB && a.index === b.index
-  }
-  return false
-}
-
 type Props = {
   caseNumbers?: CaseNumberMode
   caseNumberShift?: number
   homeColorCombo?: number
   middleShrink?: number
+  animationSpeed?: number
   game?: GameState | null
   playablePieceIndexes?: ReadonlySet<number>
   playableDieValues?: ReadonlyMap<number, readonly number[]>
+  /** Bump after a roll settles to briefly flash movable pieces. */
+  playableFlashId?: number
   selectedPieceIndex?: number | null
   pickerMoves?: LegalMove[]
   onPieceClick?: (pieceIndex: number) => void
   onPickMove?: (move: LegalMove) => void
   onClearSelection?: () => void
   onPieceAnimChange?: (animating: boolean) => void
+  /** Fired when a capture visually lands (burst). */
+  onCaptureBurst?: () => void
 }
+
+const PLAYABLE_FLASH_MS = 400
 
 export default function Board({
   caseNumbers = 'normal',
   caseNumberShift = 1,
   homeColorCombo = 1,
   middleShrink = 0,
+  animationSpeed = ANIMATION_SPEED_DEFAULT,
   game = null,
   playablePieceIndexes,
   playableDieValues,
+  playableFlashId = 0,
   selectedPieceIndex = null,
   pickerMoves = [],
   onPieceClick,
   onPickMove,
   onClearSelection,
   onPieceAnimChange,
+  onCaptureBurst,
 }: Props) {
   const seatColors = seatColorsForCombo(homeColorCombo)
   const playable = playablePieceIndexes ?? new Set<number>()
   const dieValues = playableDieValues ?? new Map<number, readonly number[]>()
   const pieceElsRef = useRef(new Map<string, SVGGElement | null>())
+  const burstHostRef = useRef<CaptureBurstHandle | null>(null)
+  const [flashPlayable, setFlashPlayable] = useState(false)
+
+  useEffect(() => {
+    if (playableFlashId === 0 || playable.size === 0) return
+    setFlashPlayable(true)
+    const t = window.setTimeout(() => setFlashPlayable(false), PLAYABLE_FLASH_MS)
+    return () => window.clearTimeout(t)
+  }, [playableFlashId, playable.size])
+
+  const handleCaptureBurst = (at: PieceVisual) => {
+    burstHostRef.current?.spawn(at, VIEW, FRAME_PAD)
+    onCaptureBurst?.()
+  }
+
   const motion = usePieceMotion(
     game,
     middleShrink,
     onPieceAnimChange,
     pieceElsRef,
+    handleCaptureBurst,
+    animationSpeed,
   )
   const isAnimating = motion !== null
   const surfaceRef = useRef<HTMLDivElement>(null)
@@ -310,44 +284,6 @@ export default function Board({
     side: 'top',
     shift: 0,
   })
-
-  const startByCell = new Map<string, PlayerColor>()
-  for (const seat of HOME_SEATS) {
-    const color = seatColors[seat]
-    const cell = TRACK_CELLS[START_SQUARES[seat] - 1]
-    startByCell.set(cellKey(cell.col, cell.row), color)
-  }
-
-  const homeFill = new Map<string, string>()
-  for (const seat of HOME_SEATS) {
-    const fill = NEST_COLOR[seatColors[seat]]
-    for (const cell of homeStretch(seat)) {
-      homeFill.set(cellKey(cell.col, cell.row), fill)
-    }
-  }
-
-  const safeSet = new Set<number>(SAFE_SQUARES)
-  const safeCellKeys = new Set(
-    SAFE_SQUARES.map((n) => {
-      const cell = TRACK_CELLS[n - 1]
-      return cellKey(cell.col, cell.row)
-    }),
-  )
-
-  const crossCells: { col: number; row: number }[] = []
-  for (let row = 0; row < GRID; row++) {
-    for (let col = 0; col < GRID; col++) {
-      if (isCrossCell(col, row) && !isCenterCell(col, row)) {
-        crossCells.push({ col, row })
-      }
-    }
-  }
-
-  const rect = (col: number, row: number) => cellRect(col, row, middleShrink)
-  const center = (col: number, row: number) =>
-    cellCenter(col, row, middleShrink)
-  const poly = (col: number, row: number) =>
-    cellPolygon(col, row, middleShrink)
 
   type DrawnPiece = {
     playerIndex: number
@@ -361,6 +297,18 @@ export default function Board({
 
   const drawn: DrawnPiece[] = []
   if (game) {
+    const stacks = new Map<string, { playerIndex: number; pieceIndex: number }[]>()
+    for (let p = 0; p < game.pieces.length; p++) {
+      const seat = game.seats[p]
+      for (let i = 0; i < game.pieces[p].length; i++) {
+        const key = occupancyKey(game.pieces[p][i], seat)
+        if (!key) continue
+        const peers = stacks.get(key)
+        if (peers) peers.push({ playerIndex: p, pieceIndex: i })
+        else stacks.set(key, [{ playerIndex: p, pieceIndex: i }])
+      }
+    }
+
     for (let p = 0; p < game.pieces.length; p++) {
       const seat = game.seats[p]
       const color = seatColors[seat]
@@ -368,22 +316,9 @@ export default function Board({
         const pos = game.pieces[p][i]
         let stackIndex = 0
         let stackCount = 1
-        if (pos.kind === 'track' || pos.kind === 'home') {
-          const peers: { playerIndex: number; pieceIndex: number }[] = []
-          for (let q = 0; q < game.pieces.length; q++) {
-            for (let j = 0; j < game.pieces[q].length; j++) {
-              if (
-                sameVisualSquare(
-                  game.pieces[q][j],
-                  game.seats[q],
-                  pos,
-                  seat,
-                )
-              ) {
-                peers.push({ playerIndex: q, pieceIndex: j })
-              }
-            }
-          }
+        const key = occupancyKey(pos, seat)
+        if (key) {
+          const peers = stacks.get(key)!
           stackCount = peers.length
           stackIndex = peers.findIndex(
             (x) => x.playerIndex === p && x.pieceIndex === i,
@@ -401,6 +336,16 @@ export default function Board({
       }
     }
   }
+
+  /** SVG paint order: stationary → nest-bound (eaten) → other movers (eater on top). */
+  function paintLayer(d: DrawnPiece): number {
+    if (!motion?.has(pieceKey(d.playerIndex, d.pieceIndex))) return 0
+    return d.pos.kind === 'nest' ? 1 : 2
+  }
+  const paintOrder =
+    motion === null
+      ? drawn
+      : [...drawn].sort((a, b) => paintLayer(a) - paintLayer(b))
 
   const selectedDrawn =
     game && selectedPieceIndex !== null
@@ -508,6 +453,44 @@ export default function Board({
     middleShrink,
   ])
 
+  const handleBoardClick = (
+    e: React.MouseEvent<SVGSVGElement>,
+  ) => {
+    if (
+      !isAnimating &&
+      game &&
+      onPieceClick &&
+      playable.size > 0
+    ) {
+      const pt = clientToSvgPoint(e.currentTarget, e.clientX, e.clientY)
+      let bestIndex: number | null = null
+      let bestDist = PIECE_HIT_R
+      for (const d of drawn) {
+        if (d.playerIndex !== game.currentPlayer) continue
+        if (!playable.has(d.pieceIndex)) continue
+        // Clicks only run when !isAnimating, so use laid-out centers.
+        const { x, y } = pieceCenter(
+          d.pos,
+          d.seat,
+          d.pieceIndex,
+          middleShrink,
+          d.stackIndex,
+          d.stackCount,
+        )
+        const dist = Math.hypot(pt.x - x, pt.y - y)
+        if (dist <= bestDist) {
+          bestDist = dist
+          bestIndex = d.pieceIndex
+        }
+      }
+      if (bestIndex !== null) {
+        onPieceClick(bestIndex)
+        return
+      }
+    }
+    onClearSelection?.()
+  }
+
   return (
     <div className="board-surface" ref={surfaceRef}>
     <svg
@@ -515,8 +498,28 @@ export default function Board({
       viewBox={`${-FRAME_PAD} ${-FRAME_PAD} ${VIEW} ${VIEW}`}
       role="img"
       aria-label="Parchís board"
-      onClick={onClearSelection}
+      onClick={handleBoardClick}
     >
+      <defs>
+        <radialGradient
+          id="piece-glow-playable"
+          gradientUnits="userSpaceOnUse"
+          cx={0}
+          cy={0}
+          r={HIGHLIGHT_R}
+        >
+          {pieceGlowStops('var(--piece-playable)')}
+        </radialGradient>
+        <radialGradient
+          id="piece-glow-selected"
+          gradientUnits="userSpaceOnUse"
+          cx={0}
+          cy={0}
+          r={HIGHLIGHT_R}
+        >
+          {pieceGlowStops('var(--accent)')}
+        </radialGradient>
+      </defs>
       <rect
         x={-FRAME_PAD}
         y={-FRAME_PAD}
@@ -524,110 +527,14 @@ export default function Board({
         height={VIEW}
         fill={COLORS.border}
       />
-      <rect
-        x={0}
-        y={0}
-        width={VISUAL_SIZE}
-        height={VISUAL_SIZE}
-        fill={COLORS.board}
+      <StaticBoard
+        caseNumbers={caseNumbers}
+        caseNumberShift={caseNumberShift}
+        homeColorCombo={homeColorCombo}
+        middleShrink={middleShrink}
       />
 
-      {HOME_SEATS.map((seat) => (
-        <NestYard key={seat} seat={seat} color={seatColors[seat]} />
-      ))}
-
-      {crossCells.map(({ col, row }) => {
-        const key = cellKey(col, row)
-        const points = poly(col, row)
-        if (!points) return null
-        const startColor = startByCell.get(key)
-        const fill = startColor
-          ? NEST_COLOR[startColor]
-          : safeCellKeys.has(key)
-            ? COLORS.safe
-            : (homeFill.get(key) ?? COLORS.board)
-        return (
-          <polygon
-            key={key}
-            points={points}
-            fill={fill}
-            stroke={COLORS.ink}
-            strokeWidth={STROKE}
-          />
-        )
-      })}
-
-      {HOME_SEATS.flatMap((seat) =>
-        homeStretch(seat)
-          .filter((c) => isCenterCell(c.col, c.row))
-          .map((c) => {
-            const points = poly(c.col, c.row)
-            if (!points) return null
-            return (
-              <polygon
-                key={`home-${seat}-${c.col}-${c.row}`}
-                points={points}
-                fill={NEST_COLOR[seatColors[seat]]}
-                stroke={COLORS.ink}
-                strokeWidth={STROKE}
-              />
-            )
-          }),
-      )}
-
-      {HOME_SEATS.map((seat) => (
-        <polygon
-          key={`goal-${seat}`}
-          points={goalTrianglePoints(seat, middleShrink)}
-          fill={NEST_COLOR[seatColors[seat]]}
-          stroke={COLORS.ink}
-          strokeWidth={STROKE}
-        />
-      ))}
-
-      {SAFE_SQUARES.map((n) => {
-        const cell = TRACK_CELLS[n - 1]
-        const { x, y } = center(cell.col, cell.row)
-        const { w, h } = rect(cell.col, cell.row)
-        const outer = Math.min(w, h) * 0.28
-        const inner = outer * 0.42
-        return (
-          <polygon
-            key={`star-${n}`}
-            points={starPoints(x, y, outer, inner)}
-            fill={COLORS.safeStar}
-            stroke={COLORS.ink}
-            strokeWidth={STROKE * 0.6}
-          />
-        )
-      })}
-
-      {TRACK_CELLS.map((cell, i) => {
-        const physical = i + 1
-        if (safeSet.has(physical)) return null
-        const n = shiftedCaseNumber(physical, caseNumberShift)
-        const angle = caseNumbers === 'multi' ? trackLabelAngle(physical) : 0
-        const { x, y } = center(cell.col, cell.row)
-        const { w, h } = rect(cell.col, cell.row)
-        return (
-          <text
-            key={`n-${physical}`}
-            x={x}
-            y={y}
-            fill={COLORS.ink}
-            fontSize={Math.min(w, h) * 0.45}
-            fontFamily="Arial, Helvetica, sans-serif"
-            fontWeight={700}
-            textAnchor="middle"
-            dominantBaseline="central"
-            transform={`rotate(${angle} ${x} ${y})`}
-          >
-            {n}
-          </text>
-        )
-      })}
-
-      {drawn.map(
+      {paintOrder.map(
         ({
           playerIndex,
           pieceIndex,
@@ -657,6 +564,7 @@ export default function Board({
           const pieceClass = [
             'piece',
             canPlay ? 'piece--playable' : '',
+            canPlay && flashPlayable ? 'piece--flash' : '',
             selected ? 'piece--selected' : '',
             moving ? 'piece--moving' : '',
           ]
@@ -671,30 +579,25 @@ export default function Board({
                 else pieceElsRef.current.delete(key)
               }}
               className={pieceClass}
-              transform={`translate(${x} ${y})`}
-              onClick={
-                canPlay && onPieceClick
-                  ? (e) => {
-                      e.stopPropagation()
-                      onPieceClick(pieceIndex)
-                    }
-                  : undefined
-              }
+              transform={`translate(${x.toFixed(3)} ${y.toFixed(3)})`}
               style={canPlay ? { cursor: 'pointer' } : undefined}
             >
               {canPlay ? (
                 <circle
                   className="piece-highlight"
-                  r={PIECE_R * 1.35}
-                  fill="none"
-                  strokeWidth={STROKE * 2.2}
+                  r={HIGHLIGHT_R}
+                  fill={
+                    selected
+                      ? 'url(#piece-glow-selected)'
+                      : 'url(#piece-glow-playable)'
+                  }
                 />
               ) : null}
               <circle
                 r={PIECE_R}
                 fill={NEST_COLOR[color]}
                 stroke={PIECE_RIM}
-                strokeWidth={PIECE_R * 0.22}
+                strokeWidth={PIECE_STROKE_W}
               />
               {dieLabel && dieLabel.length > 0 ? (
                 <text
@@ -702,8 +605,9 @@ export default function Board({
                   fontSize={
                     dieLabel.length > 1 ? PIECE_R * 0.95 : PIECE_R * 1.2
                   }
+                  strokeWidth={PIECE_R * 0.28}
                 >
-                  {dieLabel.join(', ')}
+                  {dieLabel.map(formatMoveValue).join(', ')}
                 </text>
               ) : (
                 <path
@@ -718,6 +622,8 @@ export default function Board({
       )}
     </svg>
 
+    <CaptureBurstHost handleRef={burstHostRef} />
+
     {popoverStyle && onPickMove ? (
       <div
         ref={popoverRef}
@@ -730,13 +636,13 @@ export default function Board({
       >
         {pickerMoves.map((move) => (
           <button
-            key={`${move.dieIndex}-${move.value}`}
+            key={`${move.dieIndices.join(',')}-${move.value}`}
             type="button"
             className="die-picker-btn"
             role="menuitem"
             onClick={() => onPickMove(move)}
           >
-            {move.value}
+            {formatMoveValue(move.value)}
           </button>
         ))}
         {onClearSelection ? (

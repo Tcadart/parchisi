@@ -1,4 +1,6 @@
 import {
+  ANIMATION_SPEED_MAX,
+  ANIMATION_SPEED_MIN,
   MIDDLE_SHRINK_MAX,
   type BoardSettings,
   type CaseNumberMode,
@@ -126,6 +128,58 @@ export default function SettingsBox({ settings, onChange, onClose }: Props) {
               }
             />
           </label>
+
+          <label className="settings-row">
+            <span className="settings-label">
+              Animation speed
+              <span className="settings-value">{settings.animationSpeed}</span>
+            </span>
+            <input
+              type="range"
+              min={ANIMATION_SPEED_MIN}
+              max={ANIMATION_SPEED_MAX}
+              value={settings.animationSpeed}
+              onChange={(e) =>
+                onChange({
+                  ...settings,
+                  animationSpeed: Number(e.target.value),
+                })
+              }
+            />
+          </label>
+
+          <label className="settings-row">
+            <span className="settings-label">Sound</span>
+            <input
+              type="checkbox"
+              checked={settings.soundEnabled}
+              onChange={(e) =>
+                onChange({
+                  ...settings,
+                  soundEnabled: e.target.checked,
+                })
+              }
+            />
+          </label>
+
+          <label className="settings-row">
+            <span className="settings-label">Debug mode</span>
+            <input
+              type="checkbox"
+              checked={settings.debugMode}
+              onChange={(e) =>
+                onChange({
+                  ...settings,
+                  debugMode: e.target.checked,
+                })
+              }
+            />
+          </label>
+          {settings.debugMode ? (
+            <p className="settings-hint">
+              Roll opens a dice picker instead of a random roll.
+            </p>
+          ) : null}
         </fieldset>
 
         <button type="button" className="play-btn settings-done-btn" onClick={onClose}>

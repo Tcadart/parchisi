@@ -7,9 +7,12 @@ export default defineConfig({
   server: {
     host: true, // listen on 0.0.0.0 (all interfaces)
     port: 5173,
+    // Allow LAN / Tailscale Host headers (Vite DNS-rebinding protection).
+    allowedHosts: true,
   },
   preview: {
     host: true,
     port: 4173,
+    allowedHosts: true,
   },
 })

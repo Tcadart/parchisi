@@ -1,12 +1,17 @@
 type Props = {
   playerCount: 2 | 3 | 4
   onPlayerCountChange: (n: 2 | 3 | 4) => void
+  /** When true, others keep playing after 1st place until one remains. */
+  playUntilOneLeft: boolean
+  onPlayUntilOneLeftChange: (value: boolean) => void
   onStart: () => void
 }
 
 export default function SetupScreen({
   playerCount,
   onPlayerCountChange,
+  playUntilOneLeft,
+  onPlayUntilOneLeftChange,
   onStart,
 }: Props) {
   return (
@@ -31,6 +36,21 @@ export default function SetupScreen({
           ))}
         </div>
       </fieldset>
+      <label className="setup-option">
+        <input
+          type="checkbox"
+          checked={playUntilOneLeft}
+          onChange={(e) => onPlayUntilOneLeftChange(e.target.checked)}
+        />
+        <span>
+          Allow others to finish after 1st place
+          <span className="setup-option-hint">
+            {playUntilOneLeft
+              ? 'Game ends when one player is left'
+              : 'Game ends when the first player finishes'}
+          </span>
+        </span>
+      </label>
       <button type="button" className="play-btn" onClick={onStart}>
         Start game
       </button>

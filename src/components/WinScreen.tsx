@@ -1,17 +1,31 @@
 import type { PlayerColor } from '../game/constants'
 
 type Props = {
-  winnerColor: PlayerColor
+  /** Finish order (1st … last). */
+  standings: PlayerColor[]
   onNewGame: () => void
 }
 
-export default function WinScreen({ winnerColor, onNewGame }: Props) {
+export default function WinScreen({ standings, onNewGame }: Props) {
+  const winner = standings[0]
   return (
     <div className="win-screen" role="dialog" aria-label="Game over">
-      <p className="win-message">
-        <span className={`win-swatch win-swatch--${winnerColor}`} />
-        {winnerColor} wins
-      </p>
+      {winner ? (
+        <p className="win-message">
+          <span className={`win-swatch win-swatch--${winner}`} />
+          {winner} wins
+        </p>
+      ) : null}
+      {standings.length > 1 ? (
+        <ol className="win-standings">
+          {standings.map((color, i) => (
+            <li key={`${color}-${i}`}>
+              <span className={`win-swatch win-swatch--${color}`} />
+              {i + 1}. {color}
+            </li>
+          ))}
+        </ol>
+      ) : null}
       <button type="button" className="play-btn" onClick={onNewGame}>
         New game
       </button>

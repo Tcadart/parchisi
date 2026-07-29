@@ -1,4 +1,7 @@
 import {
+  ANIMATION_SPEED_DEFAULT,
+  ANIMATION_SPEED_MAX,
+  ANIMATION_SPEED_MIN,
   HOME_COLOR_COMBO_COUNT,
   MIDDLE_SHRINK_MAX,
   type BoardSettings,
@@ -6,7 +9,7 @@ import {
 import { TRACK_LENGTH } from './constants'
 import { HOME_SEATS, type HomeSeat } from './homeSeats'
 import { HOME_LENGTH, PIECES_PER_PLAYER } from './rules'
-import type { GameState, PiecePos, TurnPhase } from './types'
+import type { EndCondition, GameState, PiecePos, TurnPhase } from './types'
 
 export const SESSION_STORAGE_KEY = 'parcheesi.session.v1'
 export const SESSION_VERSION = 1 as const
@@ -15,12 +18,15 @@ export type PersistedSession = {
   version: typeof SESSION_VERSION
   settings: BoardSettings
   playerCount: 2 | 3 | 4
+  /** When true (default), play out placings until one unfinished player remains. */
+  playUntilOneLeft: boolean
   game: GameState | null
   playerLastRolls: ([number, number] | null)[]
 }
 
 const HOME_SEAT_SET = new Set<string>(HOME_SEATS)
 const TURN_PHASES = new Set<TurnPhase>(['rolling', 'moving', 'won'])
+const END_CONDITIONS = new Set<EndCondition>(['firstWins', 'untilOneLeft'])
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -68,24 +74,54 @@ function isPiecePos(value: unknown): value is PiecePos {
   }
 }
 
-function isBoardSettings(value: unknown): value is BoardSettings {
-  if (!isRecord(value)) return false
-  const { caseNumbers, caseNumberShift, homeColorCombo, middleShrink } = value
-  return (
-    (caseNumbers === 'normal' || caseNumbers === 'multi') &&
-    typeof caseNumberShift === 'number' &&
-    Number.isInteger(caseNumberShift) &&
-    caseNumberShift >= 1 &&
-    caseNumberShift <= TRACK_LENGTH &&
-    typeof homeColorCombo === 'number' &&
-    Number.isInteger(homeColorCombo) &&
-    homeColorCombo >= 1 &&
-    homeColorCombo <= HOME_COLOR_COMBO_COUNT &&
-    typeof middleShrink === 'number' &&
-    Number.isInteger(middleShrink) &&
-    middleShrink >= 0 &&
-    middleShrink <= MIDDLE_SHRINK_MAX
-  )
+function parseBoardSettings(value: unknown): BoardSettings | null {
+  if (!isRecord(value)) return null
+  const {
+    caseNumbers,
+    caseNumberShift,
+    homeColorCombo,
+    middleShrink,
+    animationSpeed,
+    debugMode,
+    soundEnabled,
+  } = value
+  if (
+    !(caseNumbers === 'normal' || caseNumbers === 'multi') ||
+    typeof caseNumberShift !== 'number' ||
+    !Number.isInteger(caseNumberShift) ||
+    caseNumberShift < 1 ||
+    caseNumberShift > TRACK_LENGTH ||
+    typeof homeColorCombo !== 'number' ||
+    !Number.isInteger(homeColorCombo) ||
+    homeColorCombo < 1 ||
+    homeColorCombo > HOME_COLOR_COMBO_COUNT ||
+    typeof middleShrink !== 'number' ||
+    !Number.isInteger(middleShrink) ||
+    middleShrink < 0 ||
+    middleShrink > MIDDLE_SHRINK_MAX
+  ) {
+    return null
+  }
+  if (
+    animationSpeed !== undefined &&
+    (typeof animationSpeed !== 'number' ||
+      !Number.isInteger(animationSpeed) ||
+      animationSpeed < ANIMATION_SPEED_MIN ||
+      animationSpeed > ANIMATION_SPEED_MAX)
+  ) {
+    return null
+  }
+  if (debugMode !== undefined && typeof debugMode !== 'boolean') return null
+  if (soundEnabled !== undefined && typeof soundEnabled !== 'boolean') return null
+  return {
+    caseNumbers,
+    caseNumberShift,
+    homeColorCombo,
+    middleShrink,
+    animationSpeed: animationSpeed ?? ANIMATION_SPEED_DEFAULT,
+    debugMode: debugMode ?? false,
+    soundEnabled: soundEnabled ?? true,
+  }
 }
 
 function isGameState(value: unknown): value is GameState {
@@ -148,6 +184,46 @@ function isGameState(value: unknown): value is GameState {
   if (value.phase === 'won' && value.winner === null) return false
   if (value.phase !== 'won' && value.winner !== null) return false
 
+  let endCondition: EndCondition
+  if (value.endCondition === undefined) {
+    endCondition = 'untilOneLeft'
+  } else if (
+    typeof value.endCondition === 'string' &&
+    END_CONDITIONS.has(value.endCondition as EndCondition)
+  ) {
+    endCondition = value.endCondition as EndCondition
+  } else {
+    return false
+  }
+
+  let finishOrder: number[]
+  if (value.finishOrder === undefined) {
+    finishOrder =
+      value.phase === 'won' && typeof value.winner === 'number'
+        ? [value.winner]
+        : []
+  } else if (!Array.isArray(value.finishOrder)) {
+    return false
+  } else {
+    finishOrder = value.finishOrder
+    if (
+      !finishOrder.every(
+        (i) =>
+          typeof i === 'number' &&
+          Number.isInteger(i) &&
+          i >= 0 &&
+          i < n,
+      )
+    ) {
+      return false
+    }
+    if (new Set(finishOrder).size !== finishOrder.length) return false
+  }
+
+  // Normalize migrated fields onto the object for callers.
+  value.endCondition = endCondition
+  value.finishOrder = finishOrder
+
   return true
 }
 
@@ -161,10 +237,15 @@ function isPlayerLastRolls(
 
 function parseSession(raw: unknown): PersistedSession | null {
   if (!isRecord(raw) || raw.version !== SESSION_VERSION) return null
-  if (!isBoardSettings(raw.settings)) return null
+  const settings = parseBoardSettings(raw.settings)
+  if (settings === null) return null
   if (raw.playerCount !== 2 && raw.playerCount !== 3 && raw.playerCount !== 4) {
     return null
   }
+
+  const playUntilOneLeft =
+    raw.playUntilOneLeft === undefined ? true : raw.playUntilOneLeft
+  if (typeof playUntilOneLeft !== 'boolean') return null
 
   const game =
     raw.game === null ? null : isGameState(raw.game) ? raw.game : null
@@ -182,9 +263,10 @@ function parseSession(raw: unknown): PersistedSession | null {
   }
 
   return {
-    version: SESSION_VERSION,
-    settings: raw.settings,
+    version: raw.version,
+    settings,
     playerCount: raw.playerCount,
+    playUntilOneLeft,
     game,
     playerLastRolls: game === null ? [] : raw.playerLastRolls,
   }

@@ -12,6 +12,11 @@ export const CASE_NUMBER_SHIFT_ORIGIN = 14
 /** Middle-band shrink slider range (0 = current layout; ~arm/home edge at max). */
 export const MIDDLE_SHRINK_MAX = 43
 
+/** Piece-move animation speed slider (higher = faster). Default is 1× duration. */
+export const ANIMATION_SPEED_MIN = 1
+export const ANIMATION_SPEED_MAX = 10
+export const ANIMATION_SPEED_DEFAULT = 5
+
 export type BoardSettings = {
   caseNumbers: CaseNumberMode
   /**
@@ -26,6 +31,15 @@ export type BoardSettings = {
    * 0 keeps the current layout; higher values enlarge track cases.
    */
   middleShrink: number
+  /**
+   * Piece animation speed (ANIMATION_SPEED_MIN…ANIMATION_SPEED_MAX).
+   * ANIMATION_SPEED_DEFAULT is normal; higher values move pieces faster.
+   */
+  animationSpeed: number
+  /** When true, Roll opens a picker instead of using random dice. */
+  debugMode: boolean
+  /** When true, play game sound effects. */
+  soundEnabled: boolean
 }
 
 export const DEFAULT_BOARD_SETTINGS: BoardSettings = {
@@ -33,6 +47,9 @@ export const DEFAULT_BOARD_SETTINGS: BoardSettings = {
   caseNumberShift: 1,
   homeColorCombo: 1,
   middleShrink: MIDDLE_SHRINK_MAX,
+  animationSpeed: ANIMATION_SPEED_DEFAULT,
+  debugMode: false,
+  soundEnabled: true,
 }
 
 /** Display label for a physical track cell given the UI shift setting. */

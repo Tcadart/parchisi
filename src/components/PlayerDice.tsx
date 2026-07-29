@@ -1,5 +1,7 @@
 import type { PlayerColor } from '../game/constants'
 import type { HomeSeat } from '../game/homeSeats'
+import { isBonusValue } from '../game/rules'
+import { DIE_PIP_LAYOUTS } from './diePips'
 
 type Props = {
   seat: HomeSeat
@@ -7,12 +9,14 @@ type Props = {
   /** 1-based display name: Player 1, Player 2, … */
   playerNumber: number
   isActive: boolean
+  /** Player completed all pieces — hide dice; avatar keeps the outer HUD corner. */
+  finished?: boolean
   phase: 'rolling' | 'moving' | 'won'
   lastRoll: [number, number] | null
   remainingDice: number[]
   /** Apply spent-die styling (current player while moving). */
   showSpent: boolean
-  /** Grey out a prior turn's roll (inactive seat, or waiting to roll again). */
+  /** Grey out a prior turn's roll (inactive seat). */
   dimPrevious: boolean
   consecutiveDoubles: number
   /** UI-only tumble after roll click. */
@@ -22,21 +26,13 @@ type Props = {
   onRoll: () => void
 }
 
-const PIP_LAYOUTS: Record<number, number[]> = {
-  1: [5],
-  2: [1, 9],
-  3: [1, 5, 9],
-  4: [1, 3, 7, 9],
-  5: [1, 3, 5, 7, 9],
-  6: [1, 3, 4, 6, 7, 9],
-}
-
 function dieSpent(
   faceSlot: 0 | 1,
   lastRoll: [number, number],
   remaining: number[],
 ): boolean {
-  const rem = [...remaining]
+  // Ignore bonuses so +10/+20 do not mask a spent rolled face.
+  const rem = remaining.filter((v) => !isBonusValue(v))
   for (let i = 0; i <= faceSlot; i++) {
     const v = lastRoll[i]
     const idx = rem.indexOf(v)
@@ -55,12 +51,15 @@ function DieFace({
   dimmed,
   empty,
   tumbling,
+  locked,
 }: {
   face: number | null
   spent: boolean
   dimmed: boolean
   empty: boolean
   tumbling?: boolean
+  /** Still unused, but blocked until a pending bonus is spent. */
+  locked?: boolean
 }) {
   const className = [
     'die-face',
@@ -68,6 +67,7 @@ function DieFace({
     dimmed ? 'die-face--dimmed' : '',
     empty ? 'die-face--empty' : '',
     tumbling ? 'die-face--tumbling' : '',
+    locked ? 'die-face--locked' : '',
   ]
     .filter(Boolean)
     .join(' ')
@@ -80,11 +80,12 @@ function DieFace({
     )
   }
 
-  const pips = PIP_LAYOUTS[face] ?? []
+  const pips = DIE_PIP_LAYOUTS[face] ?? []
+  const lockNote = locked ? ' (play bonus first)' : ''
   return (
     <span
       className={className}
-      aria-label={`Die: ${face}${spent ? ' (used)' : ''}`}
+      aria-label={`Die: ${face}${spent ? ' (used)' : ''}${lockNote}`}
     >
       {pips.map((cell) => (
         <span
@@ -97,11 +98,20 @@ function DieFace({
   )
 }
 
+function BonusFace({ value }: { value: number }) {
+  return (
+    <span className="die-face die-face--bonus" aria-label={`Bonus +${value}`}>
+      <span className="die-bonus-label">+{value}</span>
+    </span>
+  )
+}
+
 export default function PlayerDice({
   seat,
   color,
   playerNumber,
   isActive,
+  finished = false,
   phase,
   lastRoll,
   remainingDice,
@@ -112,17 +122,24 @@ export default function PlayerDice({
   allowRoll,
   onRoll,
 }: Props) {
-  const canRoll = isActive && phase === 'rolling' && allowRoll && !isRolling
+  const canRoll =
+    !finished && isActive && phase === 'rolling' && allowRoll && !isRolling
   const showArrow = canRoll
-  // Final faces are already in lastRoll when tumble starts; CSS handles wobble.
-  const faces: [number | null, number | null] = lastRoll
-    ? lastRoll
-    : [null, null]
+  // Roll prompt (arrow): clear prior score → "?". Tumble uses lastRoll + CSS.
+  const faces: [number | null, number | null] =
+    canRoll || !lastRoll ? [null, null] : lastRoll
+
+  const bonusValues =
+    isActive && phase === 'moving' && !isRolling
+      ? remainingDice.filter(isBonusValue)
+      : []
+  const bonusPending = bonusValues.length > 0
 
   const slotClass = [
     'board-dice-slot',
     `board-dice-slot--${seat}`,
     isActive ? 'board-dice-slot--active' : '',
+    finished ? 'board-dice-slot--finished' : '',
   ]
     .filter(Boolean)
     .join(' ')
@@ -146,47 +163,91 @@ export default function PlayerDice({
   return (
     <div className={slotClass}>
       <div className="player-dice-row">
-        <div className="dice-bubble-wrap">
-          <span className={arrowClass} aria-hidden />
-          <button
-            type="button"
-            className={bubbleClass}
-            onClick={canRoll ? onRoll : undefined}
-            disabled={!canRoll}
-            aria-label={
-              canRoll
-                ? `Player ${playerNumber}: roll dice`
-                : `Player ${playerNumber} dice`
-            }
-          >
-            <div className="dice-faces">
-              <DieFace
-                face={faces[0]}
-                spent={
-                  !isRolling &&
-                  showSpent &&
-                  lastRoll !== null &&
-                  dieSpent(0, lastRoll, remainingDice)
-                }
-                dimmed={!isRolling && dimPrevious}
-                empty={!isRolling && faces[0] === null}
-                tumbling={isRolling}
+        {!finished ? (
+          <div className="dice-bubble-wrap">
+            <svg
+              className={arrowClass}
+              viewBox="0 0 100 110"
+              preserveAspectRatio="none"
+              aria-hidden
+            >
+              <defs>
+                <linearGradient
+                  id={`dice-arrow-grad-${seat}`}
+                  x1="0"
+                  y1="0"
+                  x2="0"
+                  y2="1"
+                >
+                  <stop offset="0%" stopColor="var(--arrow-grad-top)" />
+                  <stop offset="100%" stopColor="var(--arrow-grad-bottom)" />
+                </linearGradient>
+              </defs>
+              <path
+                className="dice-roll-arrow__border"
+                d="M50 2 L96 40 H74 V108 H26 V40 H4 Z"
               />
-              <DieFace
-                face={faces[1]}
-                spent={
-                  !isRolling &&
-                  showSpent &&
-                  lastRoll !== null &&
-                  dieSpent(1, lastRoll, remainingDice)
-                }
-                dimmed={!isRolling && dimPrevious}
-                empty={!isRolling && faces[1] === null}
-                tumbling={isRolling}
+              <path
+                className="dice-roll-arrow__fill"
+                d="M50 5 L91 40 H71 V105 H29 V40 H9 Z"
+                fill={`url(#dice-arrow-grad-${seat})`}
               />
-            </div>
-          </button>
-        </div>
+            </svg>
+            <button
+              type="button"
+              className={bubbleClass}
+              onClick={canRoll ? onRoll : undefined}
+              disabled={!canRoll}
+              aria-label={
+                canRoll
+                  ? `Player ${playerNumber}: roll dice`
+                  : `Player ${playerNumber} dice`
+              }
+            >
+              <div className="dice-faces">
+                <DieFace
+                  face={faces[0]}
+                  spent={
+                    !isRolling &&
+                    showSpent &&
+                    lastRoll !== null &&
+                    dieSpent(0, lastRoll, remainingDice)
+                  }
+                  locked={
+                    bonusPending &&
+                    showSpent &&
+                    lastRoll !== null &&
+                    !dieSpent(0, lastRoll, remainingDice)
+                  }
+                  dimmed={!isRolling && dimPrevious}
+                  empty={!isRolling && faces[0] === null}
+                  tumbling={isRolling}
+                />
+                <DieFace
+                  face={faces[1]}
+                  spent={
+                    !isRolling &&
+                    showSpent &&
+                    lastRoll !== null &&
+                    dieSpent(1, lastRoll, remainingDice)
+                  }
+                  locked={
+                    bonusPending &&
+                    showSpent &&
+                    lastRoll !== null &&
+                    !dieSpent(1, lastRoll, remainingDice)
+                  }
+                  dimmed={!isRolling && dimPrevious}
+                  empty={!isRolling && faces[1] === null}
+                  tumbling={isRolling}
+                />
+                {bonusValues.map((value, i) => (
+                  <BonusFace key={`bonus-${i}-${value}`} value={value} />
+                ))}
+              </div>
+            </button>
+          </div>
+        ) : null}
 
         <div className="player-dice-identity">
           <span
@@ -194,10 +255,12 @@ export default function PlayerDice({
             aria-hidden
           />
           <p className="player-dice-name">
-            Player {playerNumber}
-            {isActive && consecutiveDoubles > 0 ? (
-              <span className="dice-doubles"> · ×{consecutiveDoubles}</span>
-            ) : null}
+            <span className="player-dice-name-label">
+              Player {playerNumber}
+              {isActive && consecutiveDoubles > 0 ? (
+                <span className="dice-doubles"> · ×{consecutiveDoubles}</span>
+              ) : null}
+            </span>
           </p>
         </div>
       </div>
