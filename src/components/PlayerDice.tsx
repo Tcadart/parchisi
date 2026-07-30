@@ -156,6 +156,9 @@ export default function PlayerDice({
       return
     }
 
+    // Hold prompt look until tumble ends — don't spoil doubles / penalty.
+    if (isRolling) return
+
     if (consecutiveDoubles >= MAX_CONSECUTIVE_DOUBLES) {
       setDoublesBadge({ level: 3, tone: 'red' })
       return
@@ -173,7 +176,7 @@ export default function PlayerDice({
       return
     }
 
-    if (phase !== 'moving' && !isRolling) return
+    if (phase !== 'moving') return
 
     if (consecutiveDoubles === 1) {
       setDoublesBadge({ level: 1, tone: 'green' })
