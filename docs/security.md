@@ -1,6 +1,6 @@
 # Security
 
-Parchisi is a **static, client-only** hot-seat SPA. There is no backend, no accounts, and no network multiplayer. Game state lives in the browser (session storage on the same device).
+Parchisi is a **static, client-only** hot-seat SPA. There is no backend, no accounts, and no network multiplayer. Game state lives in the browser (local storage on the same device).
 
 ## Threat model
 
@@ -14,7 +14,7 @@ Typical surface: the built bundle, static assets, and any third-party resources 
 
 ## What is (and isn’t) a concern
 
-**Not a remote security issue:** editing session storage or using debug dice on your own device only affects local game fairness among people sharing that screen.
+**Not a remote security issue:** editing local storage or using debug dice on your own device only affects local game fairness among people sharing that screen.
 
 **Fine for sharing:** a **production** build — GitHub Pages or the production Docker/nginx image. See [Deployment](./deployment.md).
 

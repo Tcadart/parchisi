@@ -12,8 +12,6 @@ import { HOME_LENGTH, PIECES_PER_PLAYER } from './rules'
 import type { EndCondition, GameState, PiecePos, TurnPhase } from './types'
 
 export const SESSION_STORAGE_KEY = 'parchisi.session.v1'
-/** Pre-rename key; read once then migrated to SESSION_STORAGE_KEY. */
-const LEGACY_SESSION_STORAGE_KEY = 'parcheesi.session.v1'
 export const SESSION_VERSION = 1 as const
 
 export type PersistedSession = {
@@ -298,24 +296,11 @@ function parseSession(raw: unknown): PersistedSession | null {
   }
 }
 
-/** Load persisted session from sessionStorage; null if missing or invalid. */
+/** Load persisted session from localStorage; null if missing or invalid. */
 export function loadSession(): PersistedSession | null {
   try {
-    let raw = sessionStorage.getItem(SESSION_STORAGE_KEY)
-    if (raw === null) {
-      raw = sessionStorage.getItem(LEGACY_SESSION_STORAGE_KEY)
-      if (raw === null) return null
-      const parsed = parseSession(JSON.parse(raw) as unknown)
-      if (parsed !== null) {
-        saveSession(parsed)
-        try {
-          sessionStorage.removeItem(LEGACY_SESSION_STORAGE_KEY)
-        } catch {
-          // ignore
-        }
-      }
-      return parsed
-    }
+    const raw = localStorage.getItem(SESSION_STORAGE_KEY)
+    if (raw === null) return null
     return parseSession(JSON.parse(raw) as unknown)
   } catch {
     return null
@@ -325,7 +310,7 @@ export function loadSession(): PersistedSession | null {
 /** Persist session; swallow storage errors so gameplay continues. */
 export function saveSession(data: PersistedSession): void {
   try {
-    sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(data))
+    localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(data))
   } catch {
     // private mode / quota — ignore
   }
