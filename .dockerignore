@@ -1,0 +1,17 @@
+node_modules
+dist
+dist-ssr
+.git
+.github
+.cursor
+*.md
+.env*
+*.local
+logs
+*.log
+.DS_Store
+.vscode
+.idea
+coverage
+Taskfile.yml
+docker-compose*.yml
