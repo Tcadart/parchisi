@@ -10,6 +10,33 @@ tasks:
     cmds:
       - task --list
 
+  test:
+    desc: Run Vitest once (rules + smokes)
+    cmds:
+      - npm test
+
+  test:watch:
+    desc: Vitest watch mode
+    cmds:
+      - npm run test:watch
+
+  lint:
+    desc: Run oxlint
+    cmds:
+      - npm run lint
+
+  build:
+    desc: Typecheck and production Vite build
+    cmds:
+      - npm run build
+
+  ci:
+    desc: Lint, test, and build (local CI parity)
+    cmds:
+      - task: lint
+      - task: test
+      - task: build
+
   docker:build:
     desc: Build the production image
     cmds:

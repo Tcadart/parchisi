@@ -8,8 +8,11 @@ Local hot-seat Parchisi SPA (Vite + React 19 + TypeScript). No backend, no AI op
 npm run dev      # Vite dev server (listens on all interfaces; see vite.config.ts)
 npm run build    # tsc -b && vite build
 npm run lint     # oxlint
+npm test         # Vitest (rules unit + App/Board smokes)
 npm run preview  # preview production build (all interfaces)
 ```
+
+Task equivalents: `task test`, `task lint`, `task build`, `task ci` (lint + test + build). Docker tasks: `task --list`.
 
 Docker / Task (images local only — **not on Docker Hub** yet):
 

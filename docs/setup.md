@@ -37,9 +37,11 @@ Vite listens on **all interfaces** (`0.0.0.0`), port **5173**, with `allowedHost
 | Command | What it does |
 |---------|----------------|
 | `npm run dev` | Vite dev server (HMR) |
-| `npm run build` | `tsc -b` then Vite production build → `dist/` |
-| `npm run lint` | [oxlint](https://oxc.rs/docs/guide/usage/linter) |
+| `npm run build` / `task build` | `tsc -b` then Vite production build → `dist/` |
+| `npm run lint` / `task lint` | [oxlint](https://oxc.rs/docs/guide/usage/linter) |
+| `npm test` / `task test` | [Vitest](https://vitest.dev/) (rules unit + App/Board smokes) |
 | `npm run preview` | Serve the production build (port **4173**, all interfaces) |
+| `task ci` | Lint + test + build (same checks as the Pages workflow, locally) |
 
 ## Development via Docker / Task
 
@@ -62,11 +64,12 @@ Production nginx in Docker is a **deployment** concern — see [deployment.md](.
 | Vite 8 | Bundler / dev server (`vite.config.ts`) |
 | React 19 | UI |
 | TypeScript ~6 | App + node configs via project references (`tsconfig.json` → `tsconfig.app.json`, `tsconfig.node.json`) |
-| oxlint | Lint (`npm run lint`, `.oxlintrc.json`) |
+| oxlint | Lint (`npm run lint` / `task lint`, `.oxlintrc.json`) |
+| Vitest | Tests (`npm test` / `task test`; `task ci` = lint + test + build) |
 | `@vitejs/plugin-react` | JSX / Fast Refresh |
 | mise | Optional toolchain pin (`mise.toml`: Node 22, Task) |
 
-There is no test runner in the repo yet. Typecheck happens as part of `npm run build`.
+Typecheck happens as part of `npm run build` / `task build`.
 
 ## Static assets
 
