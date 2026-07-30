@@ -48,6 +48,8 @@ export const CASE_SIZE = VISUAL_THIRD / ARM_LENGTH
 export const PIECE_R = CASE_SIZE * 0.42
 /** Expanded tap/click radius; wider than the token for mobile. */
 export const PIECE_HIT_R = PIECE_R * 2.5
+/** Agnès Mode: even larger selection radius for bigger fingers. */
+export const PIECE_HIT_R_EASY = PIECE_R * 4
 const COIN_INSET = VISUAL_THIRD * 0.28
 /**
  * Gap between centers when 2+ pieces share a cell (blockade).

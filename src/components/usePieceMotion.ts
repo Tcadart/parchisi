@@ -11,6 +11,10 @@ const MIN_MOVE_MS = 140
 const MAX_MOVE_MS = 780
 /** Nest enter/exit single hop at default speed. */
 const MS_NEST_HOP = 200
+/** Lateral slide when a stationary partner forms/breaks a stack (default speed). */
+const MS_STACK_SHIFT = 220
+/** Ignore sub-pixel stack deltas when deciding leave/land inserts. */
+const STACK_SLIDE_EPS = 0.05
 
 export type PieceVisual = { x: number; y: number }
 
@@ -54,6 +58,10 @@ function inverseEaseInOutCubic(s: number): number {
 
 function hypot2(dx: number, dy: number): number {
   return Math.sqrt(dx * dx + dy * dy)
+}
+
+function nearlySame(a: PieceVisual, b: PieceVisual): boolean {
+  return hypot2(a.x - b.x, a.y - b.y) < STACK_SLIDE_EPS
 }
 
 type Polyline = {
@@ -298,6 +306,12 @@ export function usePieceMotion(
       nestHop: boolean
       waypointCount: number
       from: PiecePos
+      /** Index in path.pts where corridor mids begin. */
+      midStart: number
+      /** Number of intermediate (non-dest) waypoints on the path. */
+      midCount: number
+      /** Index into eater waypoints for capture land; -1 if N/A. */
+      landIdx: number
       /** Index into path.pts where eater lands on capture square; -1 if N/A. */
       landPtIndex: number
       captureBurst: boolean
@@ -305,9 +319,9 @@ export function usePieceMotion(
     }
 
     const drafts: Draft[] = movers.map((m) => {
-      let landPtIndex = -1
       let captureBurst = false
       let eaterKey: string | null = null
+      let landIdx = -1
       const returningToNest =
         m.waypoints.length === 1 &&
         m.waypoints[0]!.kind === 'nest' &&
@@ -315,12 +329,11 @@ export function usePieceMotion(
       if (returningToNest) {
         for (const eater of movers) {
           if (eater.key === m.key) continue
-          const landIdx = eater.waypoints.findIndex((wp) =>
+          const idx = eater.waypoints.findIndex((wp) =>
             samePos(wp, m.from),
           )
-          if (landIdx >= 0) {
-            // path.pts[0]=start, pts[1]=first waypoint → land at landIdx+1
-            landPtIndex = landIdx + 1
+          if (idx >= 0) {
+            landIdx = idx
             captureBurst = true
             eaterKey = eater.key
             break
@@ -359,7 +372,32 @@ export function usePieceMotion(
         endStack.stackIndex,
         endStack.stackCount,
       )
-      const path = buildPolyline([start, ...mids, end])
+
+      // Separate lateral stack slides from corridor travel.
+      const pts: PieceVisual[] = [start]
+      const leaveCenter = pieceCenter(
+        m.from,
+        m.seat,
+        m.pieceIndex,
+        middleShrink,
+      )
+      if (startStack.stackCount > 1 && !nearlySame(start, leaveCenter)) {
+        pts.push(leaveCenter)
+      }
+      const midStart = pts.length
+      pts.push(...mids)
+      const landCenter = pieceCenter(
+        m.to,
+        m.seat,
+        m.pieceIndex,
+        middleShrink,
+      )
+      if (endStack.stackCount > 1 && !nearlySame(end, landCenter)) {
+        pts.push(landCenter)
+      }
+      pts.push(end)
+
+      const path = buildPolyline(pts)
       const duration = durationForPath(
         path,
         m.nestHop,
@@ -374,11 +412,27 @@ export function usePieceMotion(
         nestHop: m.nestHop,
         waypointCount: m.waypoints.length,
         from: m.from,
-        landPtIndex,
+        midStart,
+        midCount: mids.length,
+        landIdx,
+        landPtIndex: -1,
         captureBurst,
         eaterKey,
       }
     })
+
+    // Resolve capture land indices now that each eater path is built.
+    for (const d of drafts) {
+      if (d.eaterKey === null || d.landIdx < 0) continue
+      const eater = drafts.find((x) => x.key === d.eaterKey)
+      if (!eater) continue
+      if (d.landIdx < eater.midCount) {
+        d.landPtIndex = eater.midStart + d.landIdx
+      } else {
+        // Destination cell (unstacked land insert or final point).
+        d.landPtIndex = eater.midStart + eater.midCount
+      }
+    }
 
     const byKey = new Map(drafts.map((d) => [d.key, d]))
 
@@ -401,6 +455,71 @@ export function usePieceMotion(
         captureBurst: d.captureBurst,
       }
     })
+
+    // Stationary partners whose stack slot/count changed (blockade make/break).
+    const moverKeys = new Set(movers.map((m) => m.key))
+    const shiftMs = Math.round(MS_STACK_SHIFT * durationScale(animationSpeed))
+    for (let p = 0; p < game.pieces.length; p++) {
+      for (let i = 0; i < game.pieces[p]!.length; i++) {
+        const key = pieceKey(p, i)
+        if (moverKeys.has(key)) continue
+        const from = settled[p]![i]!
+        const to = targetPieces[p]![i]!
+        if (!samePos(from, to)) continue
+        const startStack = stackPlacement(settled, game.seats, p, i)
+        const endStack = stackPlacement(targetPieces, game.seats, p, i)
+        if (
+          startStack.stackIndex === endStack.stackIndex &&
+          startStack.stackCount === endStack.stackCount
+        ) {
+          continue
+        }
+        const seat = game.seats[p]!
+        const startXy = pieceCenter(
+          from,
+          seat,
+          i,
+          middleShrink,
+          startStack.stackIndex,
+          startStack.stackCount,
+        )
+        const endXy = pieceCenter(
+          to,
+          seat,
+          i,
+          middleShrink,
+          endStack.stackIndex,
+          endStack.stackCount,
+        )
+        if (nearlySame(startXy, endXy)) continue
+
+        const leaving = movers.find((m) => samePos(m.from, from))
+        const joining = movers.find((m) => samePos(m.to, from))
+        const related =
+          endStack.stackCount > startStack.stackCount
+            ? (joining ?? leaving)
+            : (leaving ?? joining)
+        const relatedDuration = related
+          ? byKey.get(related.key)?.duration
+          : undefined
+
+        let startMs = 0
+        if (
+          endStack.stackCount > startStack.stackCount &&
+          relatedDuration !== undefined
+        ) {
+          startMs = Math.max(0, relatedDuration - shiftMs)
+        }
+
+        travelers.push({
+          key,
+          path: buildPolyline([startXy, endXy]),
+          duration: shiftMs,
+          startMs,
+          captureBurst: false,
+        })
+      }
+    }
 
     const gen = ++animGenRef.current
     onAnimRef.current?.(true)

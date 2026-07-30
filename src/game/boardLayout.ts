@@ -146,6 +146,21 @@ export const NEST_ORIGINS: Record<HomeSeat, { x: number; y: number }> = {
   sw: { x: 0, y: VISUAL_THIRD * 2 },
 }
 
+/** Whether a board point lies inside a seat’s nest yard. */
+export function pointInNestYard(
+  x: number,
+  y: number,
+  seat: HomeSeat,
+): boolean {
+  const o = NEST_ORIGINS[seat]
+  return (
+    x >= o.x &&
+    x <= o.x + VISUAL_THIRD &&
+    y >= o.y &&
+    y <= o.y + VISUAL_THIRD
+  )
+}
+
 export const NEST_COLOR: Record<PlayerColor, string> = {
   red: COLORS.red,
   blue: COLORS.blue,

@@ -42,8 +42,9 @@ export type BoardSettings = {
   /** When true, play game sound effects. */
   soundEnabled: boolean
   /**
-   * Agnès Mode: larger roll hit target for bigger fingers.
-   * When true, tapping anywhere on the board rolls (while waiting for a roll).
+   * Agnès Mode: larger hit targets for bigger fingers.
+   * When true, tapping the current player’s nest yard rolls (while waiting
+   * for a roll), and playable pieces use an expanded selection radius.
    */
   easyRoll: boolean
 }

@@ -115,8 +115,8 @@ export default function SettingsBox({ settings, onChange, onClose }: Props) {
             />
           </label>
           <p className="settings-hint">
-            Larger roll target for bigger fingers — tap the board or your deck
-            when it is time to roll.
+            Larger roll and piece targets for bigger fingers — tap your nest or
+            your deck when it is time to roll; pieces are easier to select.
           </p>
         </div>
       </fieldset>

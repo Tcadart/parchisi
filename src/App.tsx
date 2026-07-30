@@ -616,6 +616,7 @@ function App() {
                 onCaptureBurst={() => playSound('capture')}
                 easyRollActive={easyRollActive}
                 onEasyRoll={handleRoll}
+                easyPieceHit={settings.easyRoll}
               />
               <div className="board-dice" aria-label="Player dice">
                 {CORNER_SEATS.map((seat) => renderSeatDice(seat))}

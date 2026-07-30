@@ -1,5 +1,8 @@
 :root {
-  --bg: #1a2e1a;
+  --bg: #152614;
+  --bg-mid: #1e3520;
+  --bg-glow: #2d4a30;
+  --bg-warm: #243a22;
   --ink: #f5f0e6;
   --accent: #c45c26;
   --piece-playable: #9b5de5;
@@ -61,8 +64,10 @@ body {
     max(1rem, var(--safe-bottom))
     max(1rem, var(--safe-left));
   background:
-    radial-gradient(ellipse at 30% 20%, #2a4a2a 0%, transparent 50%),
-    radial-gradient(ellipse at 70% 80%, #1e3a1e 0%, transparent 45%),
+    radial-gradient(ellipse 90% 70% at 18% 12%, color-mix(in srgb, var(--bg-glow) 75%, transparent) 0%, transparent 55%),
+    radial-gradient(ellipse 80% 60% at 82% 88%, color-mix(in srgb, var(--bg-warm) 70%, transparent) 0%, transparent 50%),
+    radial-gradient(ellipse 55% 45% at 55% 42%, color-mix(in srgb, var(--bg-mid) 55%, transparent) 0%, transparent 65%),
+    linear-gradient(165deg, color-mix(in srgb, var(--bg-mid) 40%, transparent) 0%, transparent 42%, color-mix(in srgb, #0c160c 35%, transparent) 100%),
     var(--bg);
 }
 
@@ -226,7 +231,7 @@ h1 {
   height: 100%;
 }
 
-.board-surface--rollable .board-svg {
+.board-surface--rollable .board-easy-roll-zone {
   cursor: pointer;
 }
 

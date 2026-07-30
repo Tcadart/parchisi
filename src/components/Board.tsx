@@ -1,6 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { COLORS, type PlayerColor } from '../game/constants'
-import { NEST_COLOR, VISUAL_SIZE } from '../game/boardLayout'
+import {
+  NEST_COLOR,
+  NEST_ORIGINS,
+  VISUAL_SIZE,
+  VISUAL_THIRD,
+  pointInNestYard,
+} from '../game/boardLayout'
 import {
   ANIMATION_SPEED_DEFAULT,
   type CaseNumberMode,
@@ -9,6 +15,7 @@ import { seatColorsForCombo, type HomeSeat } from '../game/homeSeats'
 import {
   PIECE_R,
   PIECE_HIT_R,
+  PIECE_HIT_R_EASY,
   CASE_SIZE,
   occupancyKey,
   pieceCenter,
@@ -229,11 +236,13 @@ type Props = {
   /** Fired when a capture visually lands (burst). */
   onCaptureBurst?: () => void
   /**
-   * When true, a board tap (outside pieces) rolls the dice.
+   * When true, tapping the current player’s nest yard rolls the dice.
    * Used by Agnès Mode / easy-roll setting.
    */
   easyRollActive?: boolean
   onEasyRoll?: () => void
+  /** Agnès Mode: expanded hit radius for playable pieces. */
+  easyPieceHit?: boolean
 }
 
 const PLAYABLE_FLASH_MS = 400
@@ -257,6 +266,7 @@ export default function Board({
   onCaptureBurst,
   easyRollActive = false,
   onEasyRoll,
+  easyPieceHit = false,
 }: Props) {
   const seatColors = seatColorsForCombo(homeColorCombo)
   const playable = playablePieceIndexes ?? new Set<number>()
@@ -464,15 +474,15 @@ export default function Board({
   const handleBoardClick = (
     e: React.MouseEvent<SVGSVGElement>,
   ) => {
+    const pt = clientToSvgPoint(e.currentTarget, e.clientX, e.clientY)
     if (
       !isAnimating &&
       game &&
       onPieceClick &&
       playable.size > 0
     ) {
-      const pt = clientToSvgPoint(e.currentTarget, e.clientX, e.clientY)
       let bestIndex: number | null = null
-      let bestDist = PIECE_HIT_R
+      let bestDist = easyPieceHit ? PIECE_HIT_R_EASY : PIECE_HIT_R
       for (const d of drawn) {
         if (d.playerIndex !== game.currentPlayer) continue
         if (!playable.has(d.pieceIndex)) continue
@@ -496,9 +506,12 @@ export default function Board({
         return
       }
     }
-    if (easyRollActive && onEasyRoll) {
-      onEasyRoll()
-      return
+    if (easyRollActive && onEasyRoll && game) {
+      const seat = game.seats[game.currentPlayer]
+      if (seat && pointInNestYard(pt.x, pt.y, seat)) {
+        onEasyRoll()
+        return
+      }
     }
     onClearSelection?.()
   }
@@ -517,7 +530,9 @@ export default function Board({
       viewBox={`${-FRAME_PAD} ${-FRAME_PAD} ${VIEW} ${VIEW}`}
       role="img"
       aria-label={
-        easyRollActive ? 'Parchisi board — tap to roll' : 'Parchisi board'
+        easyRollActive
+          ? 'Parchisi board — tap your nest to roll'
+          : 'Parchisi board'
       }
       onClick={handleBoardClick}
     >
@@ -641,6 +656,16 @@ export default function Board({
           )
         },
       )}
+      {easyRollActive && game ? (
+        <rect
+          className="board-easy-roll-zone"
+          x={NEST_ORIGINS[game.seats[game.currentPlayer]!].x}
+          y={NEST_ORIGINS[game.seats[game.currentPlayer]!].y}
+          width={VISUAL_THIRD}
+          height={VISUAL_THIRD}
+          fill="transparent"
+        />
+      ) : null}
     </svg>
 
     <CaptureBurstHost handleRef={burstHostRef} />
