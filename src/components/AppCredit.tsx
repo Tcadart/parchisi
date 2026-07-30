@@ -103,10 +103,23 @@ export default function AppCredit({ messageId }: Props) {
     .join(' ')
 
   return (
-    <aside className="app-credit app-credit--br" aria-label="Credits">
-      <p className={lineClass}>
-        <CreditMessageBody messageId={displayedId} />
-      </p>
-    </aside>
+    <>
+      <aside className="app-credit app-credit--tl" aria-label="Support">
+        <p className="app-credit-line">
+          <a
+            href={WELL_FUNDRAISER_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Help my friend to dig his water well! 🇲🇦 ☀️
+          </a>
+        </p>
+      </aside>
+      <aside className="app-credit app-credit--br" aria-label="Credits">
+        <p className={lineClass}>
+          <CreditMessageBody messageId={displayedId} />
+        </p>
+      </aside>
+    </>
   )
 }
