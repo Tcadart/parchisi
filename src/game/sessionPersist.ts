@@ -93,6 +93,7 @@ function parseBoardSettings(value: unknown): BoardSettings | null {
     soundEnabled,
     easyRoll,
     speedfast,
+    easyEntropy,
   } = value
   if (
     !(caseNumbers === 'normal' || caseNumbers === 'multi') ||
@@ -124,6 +125,7 @@ function parseBoardSettings(value: unknown): BoardSettings | null {
   if (soundEnabled !== undefined && typeof soundEnabled !== 'boolean') return null
   if (easyRoll !== undefined && typeof easyRoll !== 'boolean') return null
   if (speedfast !== undefined && typeof speedfast !== 'boolean') return null
+  if (easyEntropy !== undefined && typeof easyEntropy !== 'boolean') return null
   return {
     caseNumbers,
     caseNumberShift,
@@ -134,6 +136,7 @@ function parseBoardSettings(value: unknown): BoardSettings | null {
     soundEnabled: soundEnabled ?? true,
     easyRoll: easyRoll ?? true,
     speedfast: speedfast ?? false,
+    easyEntropy: easyEntropy ?? false,
   }
 }
 
@@ -257,6 +260,24 @@ function isGameState(value: unknown): value is GameState {
     }
   }
   value.blockadeBreakFrozenPieceIndices = blockadeBreakFrozenPieceIndices
+
+  let easyEntropyStreak: number[]
+  if (value.easyEntropyStreak === undefined) {
+    easyEntropyStreak = Array.from({ length: n }, () => 0)
+  } else if (!Array.isArray(value.easyEntropyStreak)) {
+    return false
+  } else {
+    easyEntropyStreak = value.easyEntropyStreak
+    if (
+      easyEntropyStreak.length !== n ||
+      !easyEntropyStreak.every(
+        (s) => typeof s === 'number' && Number.isInteger(s) && s >= 0,
+      )
+    ) {
+      return false
+    }
+  }
+  value.easyEntropyStreak = easyEntropyStreak
 
   return true
 }

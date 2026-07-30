@@ -30,6 +30,13 @@ import {
 } from './game/boardSettings'
 import type { PlayerColor } from './game/constants'
 import {
+  captureCycleSnap,
+  resolveMercyRoll,
+  withStreakAfterTurnEnd,
+  withStreakAfterUnplayable,
+  type EasyEntropyCycleSnap,
+} from './game/easyEntropy'
+import {
   seatColorsForCombo,
   type HomeSeat,
 } from './game/homeSeats'
@@ -148,6 +155,8 @@ function App() {
   const playedRollOpportunityRef = useRef<number | null>(null)
   const resolvingDoublesPenaltyRef = useRef(false)
   const resolvingBreakTelegraphRef = useRef(false)
+  /** Snap at roll time for Easy entropy fruitless-turn detection. */
+  const easyEntropyCycleSnapRef = useRef<EasyEntropyCycleSnap | null>(null)
   /** Piece highlighted during auto blockade-break cue (input locked). */
   const [breakTelegraphPiece, setBreakTelegraphPiece] = useState<number | null>(
     null,
@@ -325,7 +334,15 @@ function App() {
 
   /** Apply one move; keep the same piece selected when it still has a spend. */
   function applyPlayerMove(state: GameState, move: LegalMove) {
-    const next = rules.applyMove(state, move)
+    let next = rules.applyMove(state, move)
+    if (
+      settings.easyEntropy &&
+      (next.phase === 'rolling' || next.phase === 'won') &&
+      easyEntropyCycleSnapRef.current
+    ) {
+      next = withStreakAfterTurnEnd(next, easyEntropyCycleSnapRef.current)
+      easyEntropyCycleSnapRef.current = null
+    }
     // Lock before setGame so chained auto-moves (break → nest exit) wait for anim.
     setIsPieceAnim(true)
     setGame(next)
@@ -440,7 +457,15 @@ function App() {
       const nestBefore = pending.pieces[playerIndex]!.filter(
         (p) => p.kind === 'nest',
       ).length
-      const penalized = applyDoublesPenalty(pending)
+      const penalizedRaw = applyDoublesPenalty(pending)
+      let penalized = penalizedRaw
+      if (settings.easyEntropy && easyEntropyCycleSnapRef.current) {
+        penalized = withStreakAfterTurnEnd(
+          penalizedRaw,
+          easyEntropyCycleSnapRef.current,
+        )
+        easyEntropyCycleSnapRef.current = null
+      }
       const nestAfter = penalized.pieces[playerIndex]!.filter(
         (p) => p.kind === 'nest',
       ).length
@@ -474,6 +499,7 @@ function App() {
     clearYourTurnAnnouncement()
     rollOpportunityRef.current += 1
     playedRollOpportunityRef.current = null
+    easyEntropyCycleSnapRef.current = null
     setGame(
       rules.createInitialState(
         seats,
@@ -501,6 +527,7 @@ function App() {
     clearYourTurnAnnouncement()
     rollOpportunityRef.current += 1
     playedRollOpportunityRef.current = null
+    easyEntropyCycleSnapRef.current = null
     setGame(null)
   }
 
@@ -508,13 +535,31 @@ function App() {
     if (!game || game.phase !== 'rolling') return
     if (isRollingAnim || isPieceAnim || rollHandoffLock) return
 
-    const next = rules.rollDice(game, roll)
     const playerIndex = game.currentPlayer
+    const snap = captureCycleSnap(game, playerIndex)
+    const forced = resolveMercyRoll(game, settings.easyEntropy, roll)
+    const mercyApplied = forced !== undefined
+    let next = rules.rollDice(game, forced ?? roll)
+    const penaltyPending = isDoublesPenaltyPending(next)
+    const canPlay = next.phase === 'moving' && !penaltyPending
+
+    if (settings.easyEntropy) {
+      if (mercyApplied) {
+        next = withStreakAfterUnplayable(next, playerIndex, {
+          mercyApplied: true,
+        })
+      } else if (!canPlay && !penaltyPending) {
+        next = withStreakAfterUnplayable(next, playerIndex, {
+          mercyApplied: false,
+        })
+      }
+      easyEntropyCycleSnapRef.current =
+        canPlay || penaltyPending ? snap : null
+    }
+
     if (next.lastRoll) {
       setMatchStats((prev) => recordRoll(prev, playerIndex, next.lastRoll!))
     }
-    const penaltyPending = isDoublesPenaltyPending(next)
-    const canPlay = next.phase === 'moving' && !penaltyPending
     rollOpportunityRef.current += 1
     // Play during the click gesture (not after roll/badge timers) so autoplay allows it.
     playSound('rollingDice')

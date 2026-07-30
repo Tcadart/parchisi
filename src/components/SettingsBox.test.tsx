@@ -37,4 +37,21 @@ describe('SettingsBox', () => {
       expect.objectContaining({ speedfast: true }),
     )
   })
+
+  it('renders Easy entropy unchecked by default and toggles onChange', () => {
+    const onChange = vi.fn()
+    render(
+      <SettingsBox
+        settings={{ ...DEFAULT_BOARD_SETTINGS, easyEntropy: false }}
+        onChange={onChange}
+        onClose={vi.fn()}
+      />,
+    )
+    const checkbox = screen.getByRole('checkbox', { name: /Easy entropy/i })
+    expect(checkbox).not.toBeChecked()
+    fireEvent.click(checkbox)
+    expect(onChange).toHaveBeenCalledWith(
+      expect.objectContaining({ easyEntropy: true }),
+    )
+  })
 })

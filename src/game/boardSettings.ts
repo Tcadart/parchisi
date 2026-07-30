@@ -52,6 +52,11 @@ export type BoardSettings = {
    * Human still rolls; does not shorten anim/pause timings. Default off.
    */
   speedfast: boolean
+  /**
+   * Easy entropy: after prolonged nest-stuck turns, force a nest-exit face
+   * on the next roll. House-rule RNG bias; default off.
+   */
+  easyEntropy: boolean
 }
 
 export const DEFAULT_BOARD_SETTINGS: BoardSettings = {
@@ -64,6 +69,7 @@ export const DEFAULT_BOARD_SETTINGS: BoardSettings = {
   soundEnabled: true,
   easyRoll: true,
   speedfast: false,
+  easyEntropy: false,
 }
 
 /** Display label for a physical track cell given the UI shift setting. */

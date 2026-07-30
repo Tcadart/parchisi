@@ -139,6 +139,27 @@ export default function SettingsBox({ settings, onChange, onClose }: Props) {
             for a real choice (multiple pieces or die spends).
           </p>
         </div>
+
+        <div className="settings-item">
+          <label className="settings-row">
+            <span className="settings-label">Easy entropy</span>
+            <input
+              type="checkbox"
+              checked={settings.easyEntropy}
+              onChange={(e) =>
+                onChange({
+                  ...settings,
+                  easyEntropy: e.target.checked,
+                })
+              }
+            />
+          </label>
+          <p className="settings-hint">
+            After 3 turns stuck with pieces still in the nest (none or one on
+            the board, or no legal moves), the next roll includes a 5 so a
+            piece can leave. Biases RNG toward catch-up; not classic fair dice.
+          </p>
+        </div>
       </fieldset>
 
       <details className="settings-advanced">

@@ -33,6 +33,11 @@ export type GameState = {
   finishOrder: number[]
   /** Current-player piece indexes frozen after a forced blockade break this turn. */
   blockadeBreakFrozenPieceIndices: number[]
+  /**
+   * Per-seat fruitless-turn streak for Easy entropy (session-persisted).
+   * Length matches `seats`; unused when the setting is off.
+   */
+  easyEntropyStreak: number[]
 }
 
 /** One legal application of die value(s) to a piece. */

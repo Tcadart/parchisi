@@ -75,10 +75,15 @@ describe('sessionPersist board settings', () => {
       DEFAULT_BOARD_SETTINGS.animationSpeed,
     )
     expect(loaded?.settings.speedfast).toBe(false)
+    expect(loaded?.settings.easyEntropy).toBe(false)
   })
 
   it('defaults speedfast to false when omitted', () => {
     expect(DEFAULT_BOARD_SETTINGS.speedfast).toBe(false)
+  })
+
+  it('defaults easyEntropy to false when omitted', () => {
+    expect(DEFAULT_BOARD_SETTINGS.easyEntropy).toBe(false)
   })
 
   it('round-trips speedfast true', () => {
@@ -92,6 +97,38 @@ describe('sessionPersist board settings', () => {
       matchStats: emptyMatchStats(0),
     })
     expect(loadSession()?.settings.speedfast).toBe(true)
+  })
+
+  it('round-trips easyEntropy true', () => {
+    saveSession({
+      version: SESSION_VERSION,
+      settings: { ...DEFAULT_BOARD_SETTINGS, easyEntropy: true },
+      playerCount: 4,
+      playUntilOneLeft: true,
+      game: null,
+      playerLastRolls: [],
+      matchStats: emptyMatchStats(0),
+    })
+    expect(loadSession()?.settings.easyEntropy).toBe(true)
+  })
+
+  it('migrates missing easyEntropyStreak to zeros', () => {
+    const game = regularRules.createInitialState(['se', 'nw'])
+    const { easyEntropyStreak: _drop, ...withoutStreak } = game
+    void _drop
+    localStorage.setItem(
+      SESSION_STORAGE_KEY,
+      JSON.stringify({
+        version: SESSION_VERSION,
+        settings: DEFAULT_BOARD_SETTINGS,
+        playerCount: 2,
+        playUntilOneLeft: true,
+        game: withoutStreak,
+        playerLastRolls: [null, null],
+        matchStats: emptyMatchStats(2),
+      }),
+    )
+    expect(loadSession()?.game?.easyEntropyStreak).toEqual([0, 0])
   })
 
   it('defaults matchStats when omitted and round-trips with a game', () => {

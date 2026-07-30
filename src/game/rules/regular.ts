@@ -68,6 +68,7 @@ function createInitialState(
     endCondition,
     finishOrder: [],
     blockadeBreakFrozenPieceIndices: [],
+    easyEntropyStreak: seats.map(() => 0),
   }
 }
 

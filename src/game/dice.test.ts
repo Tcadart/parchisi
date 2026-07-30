@@ -1,6 +1,7 @@
 /** @vitest-environment node */
 import { describe, expect, it } from 'vitest'
-import { isDoubles, rollTwoDice } from './dice'
+import { isDoubles, rollNestExitMercyDice, rollTwoDice } from './dice'
+import { NEST_EXIT_VALUE } from './rules/regular'
 
 describe('rollTwoDice', () => {
   it('returns the override pair', () => {
@@ -15,5 +16,14 @@ describe('isDoubles', () => {
 
   it('is false when faces differ', () => {
     expect(isDoubles([4, 5])).toBe(false)
+  })
+})
+
+describe('rollNestExitMercyDice', () => {
+  it('puts nest-exit face first and uses the given second face', () => {
+    expect(rollNestExitMercyDice(NEST_EXIT_VALUE, 3)).toEqual([
+      NEST_EXIT_VALUE,
+      3,
+    ])
   })
 })
