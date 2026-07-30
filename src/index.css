@@ -279,6 +279,18 @@ h1 {
 
 .app-credit-line {
   margin: 0;
+  opacity: 1;
+  transition: opacity 0.35s ease;
+}
+
+.app-credit-line--fading {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-credit-line {
+    transition: none;
+  }
 }
 
 .app-credit a {

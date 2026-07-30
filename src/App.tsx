@@ -2,6 +2,13 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import AboutBox from './components/AboutBox'
 import AppCredit from './components/AppCredit'
 import Board from './components/Board'
+import {
+  CREDIT_CYCLE,
+  creditMessageAt,
+  creditRoundComplete,
+  INITIAL_CREDIT_INDEX,
+  nextCreditIndex,
+} from './creditMessages'
 import DebugDicePicker from './components/DebugDicePicker'
 import DialogWindow from './components/DialogWindow'
 import FinishFireworks from './components/FinishFireworks'
@@ -161,6 +168,9 @@ function App() {
   const [breakTelegraphPiece, setBreakTelegraphPiece] = useState<number | null>(
     null,
   )
+  const [creditIndex, setCreditIndex] = useState(INITIAL_CREDIT_INDEX)
+  const lastCreditPlayerRef = useRef<number | null>(null)
+  const creditHandoffsRef = useRef(0)
 
   useEffect(() => {
     return () => {
@@ -169,6 +179,28 @@ function App() {
       }
     }
   }, [])
+
+  // Rotate background credit after a full round (all seats handed off once).
+  useEffect(() => {
+    if (game === null) {
+      lastCreditPlayerRef.current = null
+      creditHandoffsRef.current = 0
+      return
+    }
+    const prev = lastCreditPlayerRef.current
+    if (prev === null) {
+      lastCreditPlayerRef.current = game.currentPlayer
+      return
+    }
+    if (prev !== game.currentPlayer) {
+      lastCreditPlayerRef.current = game.currentPlayer
+      creditHandoffsRef.current += 1
+      if (creditRoundComplete(creditHandoffsRef.current, game.seats.length)) {
+        creditHandoffsRef.current = 0
+        setCreditIndex((i) => nextCreditIndex(i, CREDIT_CYCLE.length))
+      }
+    }
+  }, [game, game?.currentPlayer])
 
   useEffect(() => {
     setSoundEnabled(settings.soundEnabled)
@@ -731,7 +763,7 @@ function App() {
         />
       </div>
 
-      <AppCredit />
+      <AppCredit messageId={creditMessageAt(creditIndex)} />
 
       <h1>Parchisi</h1>
 
