@@ -1,6 +1,6 @@
 # Docker (Compose / Task)
 
-Build and run the static SPA in containers. No backend — nginx (production) or Vite (development) only.
+Build and run the static SPA in containers. No backend - nginx (production) or Vite (development) only.
 
 Images are **local tags only** (`parchisi:local`, `parchisi:dev`). They are **not on Docker Hub** yet; see [deployment.md](./deployment.md) for the full shipping picture (Pages + self-host).
 
@@ -37,7 +37,7 @@ task docker:logs        # tail logs
 task docker:down        # stop prod and dev
 ```
 
-Image target: `production` — `npm run build`, then nginx serves `/usr/share/nginx/html` (`dist/`) at container port **80**. Base path is `/` (unlike GitHub Pages).
+Image target: `production` - `npm run build`, then nginx serves `/usr/share/nginx/html` (`dist/`) at container port **80**. Base path is `/` (unlike GitHub Pages).
 
 Override port / Node:
 
@@ -71,4 +71,4 @@ task docker:rebuild
 - `package-lock.json` is required; the Dockerfile always runs `npm ci` (no `npm install` fallback).
 - Google Fonts in `index.html` need outbound network from the **browser**, not from the container.
 - Dev compose watches the whole tree; keep secrets out of the bind mount (none are required today).
-- No registry publish step — do not expect `docker pull` from Docker Hub until images are published.
+- No registry publish step - do not expect `docker pull` from Docker Hub until images are published.

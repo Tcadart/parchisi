@@ -19,14 +19,14 @@ Hints strip ([`KeyboardAssistHints.tsx`](../src/components/KeyboardAssistHints.t
 
 Orchestration lives in [`useKeyboardAssist`](../src/game/useKeyboardAssist.ts) (wired from `App`):
 
-1. **Stable window listeners** — `keydown` / `pointerdown` attach once for the hook lifetime. Game / modal / phase values are read from refs so rolls and moves do **not** tear down and rebind listeners.
-2. **No focus-token spam** — `rollFocusToken` / `pieceFocusToken` / `menuFocusToken` bump only when:
+1. **Stable window listeners** - `keydown` / `pointerdown` attach once for the hook lifetime. Game / modal / phase values are read from refs so rolls and moves do **not** tear down and rebind listeners.
+2. **No focus-token spam** - `rollFocusToken` / `pieceFocusToken` / `menuFocusToken` bump only when:
    - assist is newly enabled,
    - realm switches via **M**, or
    - the player must roll while assist is already on (`needsDiceRoll` effect).
    While assist is already on in the game realm, further keys must **not** bump tokens (piece/dice handlers own navigation).
 3. **Ignore `event.repeat`** for assist-enable and token bumps so holding a key does not queue React work.
-4. **Board** — with a single playable piece, arrow keys must not remount / nudge the selection ring.
+4. **Board** - with a single playable piece, arrow keys must not remount / nudge the selection ring.
 
 Do **not** add a memo/`useCallback` campaign around Board for this; fix the token and listener hot paths instead.
 

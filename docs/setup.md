@@ -19,7 +19,7 @@ cd parchisi
 npm install
 ```
 
-Keep `package-lock.json` committed — Docker builds use `npm ci`.
+Keep `package-lock.json` committed - Docker builds use `npm ci`.
 
 ## Run locally (primary)
 
@@ -55,7 +55,7 @@ Use this when you prefer not to install Node on the host, or to match the contai
 
 Source is bind-mounted; `node_modules` lives in an anonymous volume. `CHOKIDAR_USEPOLLING=true` by default for reliable HMR on some Docker Desktop / remote FS setups.
 
-Production nginx in Docker is a **deployment** concern — see [deployment.md](./deployment.md) and [docker.md](./docker.md) (`task docker:up` → `:8080`).
+Production nginx in Docker is a **deployment** concern - see [deployment.md](./deployment.md) and [docker.md](./docker.md) (`task docker:up` → `:8080`).
 
 ## Tooling notes
 
@@ -75,8 +75,8 @@ Typecheck happens as part of `npm run build` / `task build`.
 
 Files under `public/` are served as-is (copied into `dist/` on build):
 
-- `public/rules.json` — player-facing rules copy (must stay aligned with the classic engine)
-- `public/sounds/` — SFX used by `src/game/sounds.ts`
+- `public/rules.json` - player-facing rules copy (must stay aligned with the classic engine)
+- `public/sounds/` - SFX used by `src/game/sounds.ts`
 - `public/favicon.svg`, icons
 
 `public/other-sounds/` holds unused alternate clips; the app only loads paths from `src/game/sounds.ts`.

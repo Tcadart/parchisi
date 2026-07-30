@@ -35,7 +35,7 @@ function isModalOpen(modals: KeyboardAssistModals): boolean {
 /**
  * Keyboard-assist mode: enable on Tab / first key, toggle menu with M,
  * exit on pointer. Focus tokens bump only on enable / realm switch /
- * needsDiceRoll — not on every key (keeps the play tree light).
+ * needsDiceRoll - not on every key (keeps the play tree light).
  */
 export function useKeyboardAssist({
   game,
@@ -147,7 +147,7 @@ export function useKeyboardAssist({
         return
       }
 
-      // Already assisting: piece/dice handlers own navigation — no token bumps.
+      // Already assisting: piece/dice handlers own navigation - no token bumps.
       if (keyboardAssistRef.current) return
 
       if (event.repeat) return

@@ -8,9 +8,9 @@ For day-to-day tooling and shipping, see [setup.md](./setup.md) and [deployment.
 
 Defined in `src/game/types.ts`:
 
-- **`PiecePos`** — `nest` | `track` `{ index }` | `home` `{ index }` | `finished`
-- **`GameState`** — seats, `pieces[player][piece]`, `currentPlayer`, `remainingDice`, `lastRoll`, `consecutiveDoubles`, `phase` (`rolling` | `moving` | `won`), winner / `finishOrder`, `endCondition`, `blockadeBreakFrozenPieceIndices`
-- **`LegalMove`** — piece + spend `value` + `dieIndices` into `remainingDice` + destination + optional capture
+- **`PiecePos`** - `nest` | `track` `{ index }` | `home` `{ index }` | `finished`
+- **`GameState`** - seats, `pieces[player][piece]`, `currentPlayer`, `remainingDice`, `lastRoll`, `consecutiveDoubles`, `phase` (`rolling` | `moving` | `won`), winner / `finishOrder`, `endCondition`, `blockadeBreakFrozenPieceIndices`
+- **`LegalMove`** - piece + spend `value` + `dieIndices` into `remainingDice` + destination + optional capture
 
 Bonuses (`+10` / `+20`) are pushed into `remainingDice` like dice faces and must be spent before normal dice when legal; unplayable bonuses are discarded by the engine.
 
@@ -20,7 +20,7 @@ Constants of note:
 
 | Symbol | Meaning |
 |--------|---------|
-| `NEST_EXIT_VALUE` | `5` — leave nest on one die, or both dice summing to 5 |
+| `NEST_EXIT_VALUE` | `5` - leave nest on one die, or both dice summing to 5 |
 | `CAPTURE_BONUS` | `20` |
 | `FINISH_BONUS` | `10` |
 | `HOME_LENGTH` | `7` home-corridor cells |

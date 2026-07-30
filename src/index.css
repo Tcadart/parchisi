@@ -7,7 +7,7 @@
   --accent: #c45c26;
   --piece-playable: #9b5de5;
   --roll-arrow: #3dba5f;
-  /* Shared selection marker — aqua, not used for pieces/track/UI accents. */
+  /* Shared selection marker - aqua, not used for pieces/track/UI accents. */
   --ui-selected-ring: #00f5e0;
   --ui-selected-glow: color-mix(in srgb, var(--ui-selected-ring) 55%, transparent);
   --safe-top: env(safe-area-inset-top, 0px);
@@ -1129,7 +1129,7 @@ h1 {
   right: 0;
 }
 
-/* Finished: dice stay in layout but hidden — outer box size unchanged */
+/* Finished: dice stay in layout but hidden - outer box size unchanged */
 .board-dice-slot--finished {
   pointer-events: none;
 }
@@ -1283,7 +1283,7 @@ h1 {
     drop-shadow(0 0 5px var(--piece-playable))
     drop-shadow(0 0 10px color-mix(in srgb, var(--piece-playable) 75%, transparent))
     drop-shadow(0 1px 1px rgb(0 0 0 / 35%));
-  /* Finite cue then settle — avoids continuous compositor work while waiting. */
+  /* Finite cue then settle - avoids continuous compositor work while waiting. */
   animation: dice-arrow-bounce-toward 0.85s ease-in-out 4;
 }
 
@@ -1586,7 +1586,7 @@ h1 {
   color: #6a6864;
 }
 
-/* Solid mute — avoid translucent bleed over the brown bubble */
+/* Solid mute - avoid translucent bleed over the brown bubble */
 .die-face--spent {
   --die-face-from: #b5aea6;
   --die-face-to: #968f87;
@@ -1662,7 +1662,7 @@ h1 {
   background: var(--popover-bg);
   border: 1px solid var(--popover-border);
   border-radius: 6px;
-  /* Soft fade to transparent — same feel as piece SVG glow */
+  /* Soft fade to transparent - same feel as piece SVG glow */
   filter:
     drop-shadow(0 0 2px var(--piece-playable))
     drop-shadow(0 0 5px var(--piece-playable))

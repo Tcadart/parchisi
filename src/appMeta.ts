@@ -1,4 +1,4 @@
-/** Shared app identity — used by About and the corner credit. */
+/** Shared app identity - used by About and the corner credit. */
 export const APP_AUTHOR = 'mrjk'
 export const APP_YEAR = 2026
 export const GITHUB_AUTHOR_URL = 'https://github.com/mrjk'

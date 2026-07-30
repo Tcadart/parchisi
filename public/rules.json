@@ -44,7 +44,7 @@
           "heading": "Safe squares & capture",
           "items": [
             "Safe squares are colored starts and gray circles.",
-            "Different colors cannot share a safe square — you cannot land there if an opponent is present.",
+            "Different colors cannot share a safe square - you cannot land there if an opponent is present.",
             "No capture on safe squares, except when leaving the nest onto your start: a single opponent there is captured.",
             "Landing on an opponent on a non-safe square sends them back to their nest.",
             "After a capture, you get a bonus move of 20 spaces."

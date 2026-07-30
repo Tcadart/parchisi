@@ -16,7 +16,7 @@ Typical surface: the built bundle, static assets, and any third-party resources 
 
 **Not a remote security issue:** editing local storage or using debug dice on your own device only affects local game fairness among people sharing that screen.
 
-**Fine for sharing:** a **production** build — GitHub Pages or the production Docker/nginx image. See [Deployment](./deployment.md).
+**Fine for sharing:** a **production** build - GitHub Pages or the production Docker/nginx image. See [Deployment](./deployment.md).
 
 **Do not offer publicly:** the Vite development server (`npm run dev` / Docker-dev on port 5173). That stack is for local or trusted LAN development, not for internet-facing traffic.
 
@@ -24,7 +24,7 @@ Typical surface: the built bundle, static assets, and any third-party resources 
 |---------------|----------|
 | Friends / family via Pages or prod Docker | Appropriate |
 | Public repo + GitHub Pages | Appropriate (keep deps updated; note third-party fonts) |
-| Vite / Docker-dev on the open internet | Avoid — use production nginx only |
+| Vite / Docker-dev on the open internet | Avoid - use production nginx only |
 
 ## Hygiene
 

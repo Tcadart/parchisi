@@ -10,7 +10,7 @@ parchisi/
 │   ├── App.tsx             # Turn / phase wiring, session, clicks → moves
 │   ├── index.css           # Global theme & layout
 │   ├── components/         # Presentational UI + local interaction hooks
-│   └── game/               # Pure(ish) game domain — keep logic here
+│   └── game/               # Pure(ish) game domain - keep logic here
 │       ├── rules/          # Swappable rule packs
 │       ├── types.ts        # GameState, PiecePos, LegalMove, phases
 │       └── …               # Board geometry, dice, persist, sounds, …
@@ -29,11 +29,11 @@ parchisi/
 
 **Rule of thumb:** game legality and state transitions live under `src/game/*`. React components render and fire events; `App.tsx` orchestrates phases, timers, and forced moves.
 
-**Deploy:** static files only. Hosted via GitHub Pages, or locally via Docker/nginx (`parchisi:local` — not on Docker Hub yet). See [deployment.md](./deployment.md).
+**Deploy:** static files only. Hosted via GitHub Pages, or locally via Docker/nginx (`parchisi:local` - not on Docker Hub yet). See [deployment.md](./deployment.md).
 
 ## Layers
 
-### 1. Domain — `src/game/`
+### 1. Domain - `src/game/`
 
 | Module | Responsibility |
 |--------|----------------|
@@ -54,7 +54,7 @@ parchisi/
 | `keyboardFocus.ts` | Blur board / dice / toolbar focus on pointer exit |
 | `useKeyboardAssist.ts` | Keyboard-assist mode, focus tokens, stable window listeners |
 
-### 2. Orchestration — `src/App.tsx`
+### 2. Orchestration - `src/App.tsx`
 
 - Bootstraps from persisted session (if any)
 - Calls `getRules('regular')` for `rollDice` / `listLegalMoves` / `applyMove`
@@ -63,7 +63,7 @@ parchisi/
 - Wires settings, setup, win overlay, debug dice, toolbar
 - Delegates keyboard-assist enablement / realm / focus tokens to `useKeyboardAssist` (see [keyboard-assist.md](./keyboard-assist.md))
 
-### 3. Presentation — `src/components/`
+### 3. Presentation - `src/components/`
 
 | Component | Role |
 |-----------|------|
@@ -109,7 +109,7 @@ State is a single `GameState` object (plus UI-only flags in `App`). Moves are pu
 
 Register new packs in `src/game/rules/index.ts` and extend `VariantId`. UI should keep talking to `getRules(id)`, not to `regular.ts` internals (except shared constants / forced-move helpers App already uses).
 
-**Ids differ by layer:** the engine variant is `regular` (`VariantId`). Player-facing copy in `public/rules.json` uses `classic` (must match `regular`) and `spanish` (documentation only today — the engine does not implement spanish share-safe rules).
+**Ids differ by layer:** the engine variant is `regular` (`VariantId`). Player-facing copy in `public/rules.json` uses `classic` (must match `regular`) and `spanish` (documentation only today - the engine does not implement spanish share-safe rules).
 
 ## Out of scope
 

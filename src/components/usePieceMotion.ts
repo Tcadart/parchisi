@@ -5,7 +5,7 @@ import { CASE_SIZE, pieceCenter, stackPlacement } from '../game/pieceLayout'
 import { pathCells } from '../game/rules'
 import type { GameState, PiecePos } from '../game/types'
 
-/** ms to travel one case-width at default speed — keeps visual speed steady on diagonals. */
+/** ms to travel one case-width at default speed - keeps visual speed steady on diagonals. */
 const MS_PER_CASE = 78
 const MIN_MOVE_MS = 140
 const MAX_MOVE_MS = 780
@@ -37,7 +37,7 @@ function samePos(a: PiecePos, b: PiecePos): boolean {
   return true
 }
 
-/** Smooth accel/decel — steadier than ease-out on long bonus runs. */
+/** Smooth accel/decel - steadier than ease-out on long bonus runs. */
 function easeInOutCubic(t: number): number {
   return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2
 }

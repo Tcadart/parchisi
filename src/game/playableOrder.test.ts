@@ -41,10 +41,10 @@ describe('playableOrder', () => {
   it('ArrowRight/Left/Down/Up follow screen directions in the nest grid', () => {
     const state = regularRules.createInitialState(['se', 'nw'])
     const all = [0, 1, 2, 3]
-    // 0 TL — right → TR, down → BL
+    // 0 TL - right → TR, down → BL
     expect(nextPlayableInDirection(state, all, 0, 'right')).toBe(1)
     expect(nextPlayableInDirection(state, all, 0, 'down')).toBe(2)
-    // 3 BR — left → BL, up → TR
+    // 3 BR - left → BL, up → TR
     expect(nextPlayableInDirection(state, all, 3, 'left')).toBe(2)
     expect(nextPlayableInDirection(state, all, 3, 'up')).toBe(1)
     // Wrap: right from TR (1) → BR (3) still ahead on x? 3 has same x as 1.

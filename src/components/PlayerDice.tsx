@@ -27,7 +27,7 @@ type Props = {
   /** 1-based display name: Player 1, Player 2, … */
   playerNumber: number
   isActive: boolean
-  /** Player completed all pieces — hide dice; avatar keeps the outer HUD corner. */
+  /** Player completed all pieces - hide dice; avatar keeps the outer HUD corner. */
   finished?: boolean
   phase: 'rolling' | 'moving' | 'won'
   lastRoll: [number, number] | null
@@ -64,7 +64,7 @@ function dieSpent(
     const v = lastRoll[i]
     const idx = rem.indexOf(v)
     if (idx === -1) {
-      // Earlier face also spent — keep scanning (both spent + only bonus left).
+      // Earlier face also spent - keep scanning (both spent + only bonus left).
       if (i === faceSlot) return true
       continue
     }
@@ -156,7 +156,7 @@ export default function PlayerDice({
       return
     }
 
-    // Hold prompt look until tumble ends — don't spoil doubles / penalty.
+    // Hold prompt look until tumble ends - don't spoil doubles / penalty.
     if (isRolling) return
 
     if (consecutiveDoubles >= MAX_CONSECUTIVE_DOUBLES) {
@@ -186,7 +186,7 @@ export default function PlayerDice({
       setDoublesBadge({ level: 2, tone: 'orange' })
       return
     }
-    // Streak broken on 2nd/3rd launch — keep level, turn green.
+    // Streak broken on 2nd/3rd launch - keep level, turn green.
     if (consecutiveDoubles === 0) {
       setDoublesBadge((prev) =>
         prev ? { level: prev.level, tone: 'green' } : null,

@@ -121,7 +121,7 @@ type Props = {
   middleShrink: number
 }
 
-/** Path/nests/labels — memoized so game ticks do not rebuild geometry. */
+/** Path/nests/labels - memoized so game ticks do not rebuild geometry. */
 function StaticBoard({
   caseNumbers,
   caseNumberShift,

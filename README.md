@@ -44,7 +44,7 @@ task docker:up
 # → http://localhost:8080
 ```
 
-Images are tagged `parchisi:local` (prod) and `parchisi:dev` (Vite). **They are not published to Docker Hub** (or any registry) yet — build from this repo.
+Images are tagged `parchisi:local` (prod) and `parchisi:dev` (Vite). **They are not published to Docker Hub** (or any registry) yet - build from this repo.
 
 Details: **[docs/deployment.md](./docs/deployment.md)** · Docker Compose/Task deep-dive: **[docs/docker.md](./docs/docker.md)**.
 

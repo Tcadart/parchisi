@@ -61,7 +61,7 @@ export function firstPlayableVisual(
 
 /**
  * Next playable in a screen direction (wraps). Prefer nearest along the axis,
- * then closest on the cross-axis — so Up/Down/Left/Right match what you see.
+ * then closest on the cross-axis - so Up/Down/Left/Right match what you see.
  */
 export function nextPlayableInDirection(
   state: GameState,

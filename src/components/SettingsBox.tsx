@@ -72,7 +72,7 @@ export default function SettingsBox({ settings, onChange, onClose }: Props) {
             />
           </label>
           <p className="settings-hint">
-            You may want to keep that on — not too loud, of course.
+            You may want to keep that on - not too loud, of course.
           </p>
         </div>
 
@@ -115,7 +115,7 @@ export default function SettingsBox({ settings, onChange, onClose }: Props) {
             />
           </label>
           <p className="settings-hint">
-            Larger roll and piece targets for bigger fingers — tap your nest or
+            Larger roll and piece targets for bigger fingers - tap your nest or
             your deck when it is time to roll; pieces are easier to select.
           </p>
         </div>

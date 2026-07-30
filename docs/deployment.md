@@ -11,7 +11,7 @@ Docker images are built from this repo only. Tags:
 | `parchisi:local` | `docker-compose.yml` | Production nginx |
 | `parchisi:dev` | `docker-compose.dev.yml` | Vite development |
 
-**Not published to Docker Hub** (or GHCR) yet. There is no `docker pull` image — clone and build:
+**Not published to Docker Hub** (or GHCR) yet. There is no `docker pull` image - clone and build:
 
 ```bash
 docker compose up --build -d

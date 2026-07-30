@@ -1,4 +1,4 @@
-# Build & deps (also in .gitignore — keep agents from indexing)
+# Build & deps (also in .gitignore - keep agents from indexing)
 node_modules/
 dist/
 dist-ssr/

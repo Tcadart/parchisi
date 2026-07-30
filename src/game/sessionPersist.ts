@@ -312,6 +312,6 @@ export function saveSession(data: PersistedSession): void {
   try {
     localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(data))
   } catch {
-    // private mode / quota — ignore
+    // private mode / quota - ignore
   }
 }

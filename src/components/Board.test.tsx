@@ -94,7 +94,7 @@ describe('Board', () => {
     const piece0 = screen.getByRole('button', { name: /Blue piece 1/i })
     expect(piece0).toHaveAttribute('tabindex', '0')
 
-    // Nest: 0 TL, 1 TR, 2 BL — Right → TR, Down → BL
+    // Nest: 0 TL, 1 TR, 2 BL - Right → TR, Down → BL
     fireEvent.keyDown(piece0, { key: 'ArrowRight' })
     expect(onPieceSelect).toHaveBeenCalledWith(1)
     expect(onPieceClick).not.toHaveBeenCalled()
@@ -166,7 +166,7 @@ describe('Board', () => {
     expect(buttons[1]).toHaveFocus()
     expect(onPieceSelect).not.toHaveBeenCalled()
 
-    // Parent rebuilds pickerMoves (new array identity) — must not snap back to first.
+    // Parent rebuilds pickerMoves (new array identity) - must not snap back to first.
     rerender(
       <Board
         game={game}

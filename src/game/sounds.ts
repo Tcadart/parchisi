@@ -98,7 +98,7 @@ function loadBuffer(
 function playViaElement(url: string): void {
   const audio = new Audio(url)
   void audio.play().catch(() => {
-    /* Autoplay or missing file — ignore */
+    /* Autoplay or missing file - ignore */
   })
 }
 

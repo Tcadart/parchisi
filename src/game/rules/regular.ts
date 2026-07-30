@@ -86,7 +86,7 @@ type Occupant = { playerIndex: number; pieceIndex: number; pos: PiecePos }
 
 /**
  * Pieces on `pos`. Track is shared; nest/finished use kind only.
- * Home corridors are per-seat — callers that query home must filter by seat
+ * Home corridors are per-seat - callers that query home must filter by seat
  * (blockades never form on home, so rules currently only query track).
  */
 function occupantsAt(
@@ -404,7 +404,7 @@ function listSumNestExitMoves(state: GameState): LegalMove[] {
 
   for (let pieceIndex = 0; pieceIndex < PIECES_PER_PLAYER; pieceIndex++) {
     if (isPieceFrozen(state, pieceIndex)) continue
-    // Only nest pieces — never treat sum-to-5 as a 5-step move on the board.
+    // Only nest pieces - never treat sum-to-5 as a 5-step move on the board.
     if (state.pieces[playerIndex][pieceIndex].kind !== 'nest') continue
     const move = movesForPieceValue(
       state,
@@ -592,7 +592,7 @@ function nextPlayerIndex(state: GameState): number {
   return (state.currentPlayer + 1) % state.seats.length
 }
 
-/** Current player just completed all pieces — end match or skip them. */
+/** Current player just completed all pieces - end match or skip them. */
 function afterPlayerFinished(state: GameState): GameState {
   const playerIndex = state.currentPlayer
   const finishOrder = state.finishOrder.includes(playerIndex)
@@ -646,7 +646,7 @@ function endMovingTurn(state: GameState, rolledDoubles: boolean): GameState {
       remainingDice: [],
       blockadeBreakFrozenPieceIndices: [],
       phase: 'rolling',
-      // same currentPlayer — extra turn
+      // same currentPlayer - extra turn
     }
   }
 

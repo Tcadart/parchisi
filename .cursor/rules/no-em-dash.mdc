@@ -1,0 +1,23 @@
+---
+description: Never use the em dash character (U+2014)
+alwaysApply: true
+---
+
+# No em dash
+
+Never use Unicode em dash U+2014 (UTF-8 bytes E2 80 94) in any output:
+
+- Chat replies
+- Code comments
+- Docs, commit messages, PR text
+- UI copy, rules, AGENTS.md, or any file you write or edit
+
+Use a comma, period, colon, parentheses, or a plain hyphen `-` instead.
+
+```text
+Bad:  Nest exit <U+2014> mandatory when possible
+Good: Nest exit: mandatory when possible
+Good: Nest exit - mandatory when possible
+```
+
+Do not introduce this character when editing existing files.

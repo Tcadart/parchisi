@@ -8,7 +8,7 @@ export const COLORS = {
   safeStar: '#6B6B6B',
   border: '#6C4D3A',
   ink: '#4A4A4A',
-  /** Track case labels — lighter so they don’t compete with pieces. */
+  /** Track case labels - lighter so they don’t compete with pieces. */
   caseNumber: '#A3A3A3',
   board: '#FFFFFF',
 } as const

@@ -161,7 +161,7 @@ function App() {
     })
   }, [settings, playerCount, playUntilOneLeft, game, playerLastRolls])
 
-  // Only when the player must roll (green arrow), after anim/UI settles — once per roll.
+  // Only when the player must roll (green arrow), after anim/UI settles - once per roll.
   const needsDiceRoll =
     game !== null &&
     game.phase === 'rolling' &&

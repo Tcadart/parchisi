@@ -586,7 +586,7 @@ export default function Board({
       '.die-picker-btn',
     )
     first?.focus()
-    // Open-signal deps only — not pickerMoves array identity (App rebuilds it each render).
+    // Open-signal deps only - not pickerMoves array identity (App rebuilds it each render).
   }, [
     popoverStyle?.left,
     popoverStyle?.top,
@@ -704,7 +704,7 @@ export default function Board({
       role="group"
       aria-label={
         easyRollActive
-          ? 'Parchisi board — tap your nest to roll'
+          ? 'Parchisi board - tap your nest to roll'
           : 'Parchisi board'
       }
       onClick={handleBoardClick}

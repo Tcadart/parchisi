@@ -1,4 +1,4 @@
-# Parchisi — agent / contributor map
+# Parchisi - agent / contributor map
 
 Local hot-seat Parchisi SPA (Vite + React 19 + TypeScript). No backend, no AI opponents, no networking. 2–4 humans on one device.
 
@@ -14,7 +14,7 @@ npm run preview  # preview production build (all interfaces)
 
 Task equivalents: `task test`, `task lint`, `task build`, `task ci` (lint + test + build). Docker tasks: `task --list`.
 
-Docker / Task (images local only — **not on Docker Hub** yet):
+Docker / Task (images local only - **not on Docker Hub** yet):
 
 ```bash
 task docker:dev  # Vite in Docker → :5173
@@ -62,9 +62,9 @@ Keep game logic in `src/game/*`. Components should stay presentational + event h
 
 ## Efficiency (for humans prompting Cursor)
 
-1. **@-mention files** — e.g. `@src/game/rules/regular.ts` + expected vs actual.
-2. **One task per chat** — new chat for unrelated bugs; don’t pile onto long threads.
-3. **Scope the diff** — “don’t touch Board.tsx” when only rules change.
+1. **@-mention files** - e.g. `@src/game/rules/regular.ts` + expected vs actual.
+2. **One task per chat** - new chat for unrelated bugs; don’t pile onto long threads.
+3. **Scope the diff** - “don’t touch Board.tsx” when only rules change.
 4. **Ask mode** for questions; **Agent** only when you want edits.
 5. Prefer small requests you can review in one pass.
 

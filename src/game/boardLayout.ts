@@ -279,7 +279,7 @@ function axisSpan(
       span: outer,
     }
   }
-  // Fixed cross thickness — abut homes; independent of goal shrink.
+  // Fixed cross thickness - abut homes; independent of goal shrink.
   return {
     origin: VISUAL_THIRD,
     count: CENTER_SIZE,
@@ -452,7 +452,7 @@ export function cellCenter(
   const mid = VISUAL_SIZE / 2
 
   if (inCenterCol && !inCenterRow) {
-    // Vertical column — shared X; pull toward middle corridor if axis is clipped away
+    // Vertical column - shared X; pull toward middle corridor if axis is clipped away
     const x =
       cx >= xMin && cx <= xMax ? cx : mid > cx ? xMax : xMin
     const y = cy >= yMin && cy <= yMax ? cy : (yMin + yMax) / 2
@@ -460,7 +460,7 @@ export function cellCenter(
   }
 
   if (inCenterRow && !inCenterCol) {
-    // Horizontal row — shared Y; pull toward middle corridor when clipped
+    // Horizontal row - shared Y; pull toward middle corridor when clipped
     const y =
       cy >= yMin && cy <= yMax ? cy : mid > cy ? yMax : yMin
     let x = cx >= xMin && cx <= xMax ? cx : mid > cx ? xMax : xMin
