@@ -24,8 +24,8 @@ Workflow: [`.github/workflows/deploy-pages.yml`](../.github/workflows/deploy-pag
 
 | Trigger | Effect |
 |---------|--------|
-| Push to `main` | Build + deploy |
-| `workflow_dispatch` | Manual run |
+| Push tag `v*` | Build + deploy |
+| `workflow_dispatch` | Manual run (pick branch or tag) |
 
 Pipeline:
 

@@ -35,7 +35,7 @@ Two ways to ship the static SPA:
 
 | Path | What it does |
 |------|----------------|
-| **GitHub Pages** | Push to `main` (or run the workflow). CI builds with `VITE_BASE=/parchisi/` and deploys via [`.github/workflows/deploy-pages.yml`](./.github/workflows/deploy-pages.yml). |
+| **GitHub Pages** | Push a `v*` tag (or run the workflow). Builds with `VITE_BASE=/parchisi/` and deploys via [`.github/workflows/deploy-pages.yml`](./.github/workflows/deploy-pages.yml). |
 | **Docker (self-host)** | Build locally and serve with nginx on port **8080**. |
 
 ```bash
