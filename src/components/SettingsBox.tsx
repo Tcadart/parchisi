@@ -102,7 +102,7 @@ export default function SettingsBox({ settings, onChange, onClose }: Props) {
 
         <div className="settings-item">
           <label className="settings-row">
-            <span className="settings-label">Agnès Mode</span>
+            <span className="settings-label">Neness Mode</span>
             <input
               type="checkbox"
               checked={settings.easyRoll}

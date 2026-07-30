@@ -42,7 +42,7 @@ export type BoardSettings = {
   /** When true, play game sound effects. */
   soundEnabled: boolean
   /**
-   * Agnès Mode: larger hit targets for bigger fingers.
+   * Neness Mode: larger hit targets for bigger fingers.
    * When true, tapping the current player’s nest yard rolls (while waiting
    * for a roll), and playable pieces use an expanded selection radius.
    */

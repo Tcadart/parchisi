@@ -258,11 +258,11 @@ type Props = {
   onCaptureBurst?: () => void
   /**
    * When true, tapping the current player’s nest yard rolls the dice.
-   * Used by Agnès Mode / easy-roll setting.
+   * Used by Neness Mode / easy-roll setting.
    */
   easyRollActive?: boolean
   onEasyRoll?: () => void
-  /** Agnès Mode: expanded hit radius for playable pieces. */
+  /** Neness Mode: expanded hit radius for playable pieces. */
   easyPieceHit?: boolean
   /** Bump to re-focus the roving piece (keyboard-assist re-entry). */
   focusToken?: number

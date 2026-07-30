@@ -338,7 +338,7 @@ export default function StatsPanel({
                   <div className="stats-dice-header">
                     <span>Dice</span>
                     <InfoPopover title="How dice fairness is calculated">
-                      {`Each roll adds both die faces to the grey bars (1-6). Orange bars count how many times that face was rolled as doubles (1-1 … 6-6). Fairness uses a chi-square test vs equal faces (skewed if chi-square > ${FAIRNESS_CHI2_SKEW} after ${FAIRNESS_MIN_ROLLS}+ rolls). Doubles expected rate is 1/6. Agnès Mode and debug rolls can bias the sample.`}
+                      {`Each roll adds both die faces to the grey bars (1-6). Orange bars count how many times that face was rolled as doubles (1-1 … 6-6). Fairness uses a chi-square test vs equal faces (skewed if chi-square > ${FAIRNESS_CHI2_SKEW} after ${FAIRNESS_MIN_ROLLS}+ rolls). Doubles expected rate is 1/6. Neness Mode and debug rolls can bias the sample.`}
                     </InfoPopover>
                   </div>
                   <p className="stats-dice-legend">

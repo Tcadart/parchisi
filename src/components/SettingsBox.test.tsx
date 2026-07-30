@@ -4,7 +4,7 @@ import { DEFAULT_BOARD_SETTINGS } from '../game/boardSettings'
 import SettingsBox from './SettingsBox'
 
 describe('SettingsBox', () => {
-  it('renders Agnès Mode bound to easyRoll', () => {
+  it('renders Neness Mode bound to easyRoll', () => {
     const onChange = vi.fn()
     render(
       <SettingsBox
@@ -13,7 +13,7 @@ describe('SettingsBox', () => {
         onClose={vi.fn()}
       />,
     )
-    const checkbox = screen.getByRole('checkbox', { name: /Agnès Mode/i })
+    const checkbox = screen.getByRole('checkbox', { name: /Neness Mode/i })
     expect(checkbox).toBeChecked()
     fireEvent.click(checkbox)
     expect(onChange).toHaveBeenCalledWith(
