@@ -2,23 +2,55 @@
 
 Local hot-seat Parchisi for **2–4 human players** on one device. Vite + React + TypeScript. No AI, no networking.
 
-## Run
+## Development
+
+**Prerequisites:** Node.js 22+ and npm. Optional: Docker Compose v2 and [Task](https://taskfile.dev/).
 
 ```bash
 npm install
 npm run dev
 ```
 
+Open `http://localhost:5173` (Vite listens on all interfaces).
+
 | Script | Purpose |
 |--------|---------|
-| `npm run dev` | Dev server |
-| `npm run build` | Typecheck + production build |
+| `npm run dev` | Dev server (HMR) |
+| `npm run build` | Typecheck + production build → `dist/` |
 | `npm run lint` | Oxlint |
-| `npm run preview` | Preview build |
+| `npm run preview` | Preview production build (port 4173) |
+
+Vite in Docker (bind-mount + live reload):
+
+```bash
+task docker:dev
+# or: docker compose -f docker-compose.dev.yml up --build
+```
+
+Full setup notes: **[docs/setup.md](./docs/setup.md)**.
+
+## Deployment
+
+Two ways to ship the static SPA:
+
+| Path | What it does |
+|------|----------------|
+| **GitHub Pages** | Push to `main` (or run the workflow). CI builds with `VITE_BASE=/parchisi/` and deploys via [`.github/workflows/deploy-pages.yml`](./.github/workflows/deploy-pages.yml). |
+| **Docker (self-host)** | Build locally and serve with nginx on port **8080**. |
+
+```bash
+task docker:up
+# or: docker compose up --build -d
+# → http://localhost:8080
+```
+
+Images are tagged `parchisi:local` (prod) and `parchisi:dev` (Vite). **They are not published to Docker Hub** (or any registry) yet — build from this repo.
+
+Details: **[docs/deployment.md](./docs/deployment.md)** · Docker Compose/Task deep-dive: **[docs/docker.md](./docs/docker.md)**.
 
 ## Documentation
 
-See **[docs/](./docs/)** for developer setup, architecture, implementation notes, and [Docker / Task](./docs/docker.md) (`task docker:up`, `task docker:dev`).
+See **[docs/](./docs/)** for setup, deployment, architecture, and implementation notes.
 
 Contributor / agent map (house rules, file pointers): **[AGENTS.md](./AGENTS.md)**.
 

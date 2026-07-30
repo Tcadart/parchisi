@@ -4,22 +4,32 @@
 
 ```
 parchisi/
-├── public/           # Static assets (rules JSON, sounds, favicon)
+├── public/                 # Static assets (rules JSON, sounds, favicon)
 ├── src/
-│   ├── main.tsx      # React entry
-│   ├── App.tsx       # Turn / phase wiring, session, clicks → moves
-│   ├── index.css     # Global theme & layout
-│   ├── components/   # Presentational UI + local interaction hooks
-│   └── game/         # Pure(ish) game domain — keep logic here
-│       ├── rules/    # Swappable rule packs
-│       ├── types.ts  # GameState, PiecePos, LegalMove, phases
-│       └── …         # Board geometry, dice, persist, sounds, …
-├── docs/             # This documentation
-├── AGENTS.md         # Contributor / agent map + house rules
+│   ├── main.tsx            # React entry
+│   ├── App.tsx             # Turn / phase wiring, session, clicks → moves
+│   ├── index.css           # Global theme & layout
+│   ├── components/         # Presentational UI + local interaction hooks
+│   └── game/               # Pure(ish) game domain — keep logic here
+│       ├── rules/          # Swappable rule packs
+│       ├── types.ts        # GameState, PiecePos, LegalMove, phases
+│       └── …               # Board geometry, dice, persist, sounds, …
+├── docker/
+│   └── nginx.conf          # SPA nginx for production image
+├── docs/                   # This documentation (setup, deployment, …)
+├── .github/workflows/      # GitHub Pages deploy
+├── Dockerfile              # Multi-stage: deps → development | build → production
+├── docker-compose.yml      # Prod nginx → parchisi:local (:8080)
+├── docker-compose.dev.yml  # Vite-in-Docker → parchisi:dev (:5173)
+├── Taskfile.yml            # docker:* shortcuts
+├── AGENTS.md               # Contributor / agent map + house rules
+├── mise.toml               # Node 22 + Task pins
 └── vite.config.ts
 ```
 
 **Rule of thumb:** game legality and state transitions live under `src/game/*`. React components render and fire events; `App.tsx` orchestrates phases, timers, and forced moves.
+
+**Deploy:** static files only. Hosted via GitHub Pages, or locally via Docker/nginx (`parchisi:local` — not on Docker Hub yet). See [deployment.md](./deployment.md).
 
 ## Layers
 

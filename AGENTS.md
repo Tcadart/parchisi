@@ -11,6 +11,16 @@ npm run lint     # oxlint
 npm run preview  # preview production build (all interfaces)
 ```
 
+Docker / Task (images local only — **not on Docker Hub** yet):
+
+```bash
+task docker:dev  # Vite in Docker → :5173
+task docker:up   # nginx prod image → :8080 (parchisi:local)
+task docker:down
+```
+
+Dev setup: [`docs/setup.md`](docs/setup.md). Deploy (Pages + Docker): [`docs/deployment.md`](docs/deployment.md). Compose deep-dive: [`docs/docker.md`](docs/docker.md).
+
 ## Layout (where to change what)
 
 | Area | Path | Responsibility |

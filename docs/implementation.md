@@ -1,6 +1,8 @@
 # Implementation details
 
-Indexing convention: **code is 0-based** on the track; **UI labels are 1–68**. Prefer `AGENTS.md` for the settled house-rules checklist; this page describes how that maps onto code.
+Indexing convention: **code is 0-based** on the track; **UI labels are 1–68**. Prefer [`AGENTS.md`](../AGENTS.md) for the settled house-rules checklist; this page describes how that maps onto code.
+
+For day-to-day tooling and shipping, see [setup.md](./setup.md) and [deployment.md](./deployment.md).
 
 ## Core types
 
