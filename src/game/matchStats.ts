@@ -223,9 +223,15 @@ export function finishedCount(
   return playerPieces.filter((p) => p.kind === 'finished').length
 }
 
-/** Total committed rolls across seats (each roll is one turn). */
+/**
+ * Match turns: total rolls across seats, divided by player count
+ * (one turn ≈ each seat rolling once).
+ */
 export function matchTurnsPlayed(stats: MatchStats): number {
-  return stats.players.reduce((sum, p) => sum + p.rolls, 0)
+  const n = stats.players.length
+  if (n === 0) return 0
+  const rolls = stats.players.reduce((sum, p) => sum + p.rolls, 0)
+  return Math.floor(rolls / n)
 }
 
 export function matchGlobalTotals(stats: MatchStats): MatchGlobalTotals {

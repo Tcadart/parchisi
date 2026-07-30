@@ -385,6 +385,7 @@ h1 {
 
 .confirm-actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 0.5rem;
 }
@@ -635,30 +636,22 @@ h1 {
   font-weight: 600;
 }
 
-.stats-metric--progress {
-  grid-column: 1 / -1;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0.25rem;
+.stats-metric--progress-bar {
+  align-items: center;
 }
 
-.stats-metric--progress dd {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  font-weight: 500;
-}
-
-.stats-progress-value {
-  font-weight: 600;
-}
-
-.stats-progress-bar {
+.stats-metric--progress-bar .stats-progress-bar {
   display: block;
+  width: 100%;
   height: 0.45rem;
   border-radius: 999px;
   background: color-mix(in srgb, var(--ink, #4a4a4a) 12%, transparent);
   overflow: hidden;
+}
+
+.stats-progress-value {
+  font-weight: 600;
+  color: var(--ink);
 }
 
 .stats-progress-fill {

@@ -540,6 +540,11 @@ function App() {
     )
   }
 
+  function restartGame() {
+    setQuitConfirmOpen(false)
+    startGame()
+  }
+
   function newGame() {
     clearRollTimer()
     setQuitConfirmOpen(false)
@@ -888,6 +893,9 @@ function App() {
               onClick={() => setQuitConfirmOpen(false)}
             >
               Cancel
+            </button>
+            <button type="button" className="play-btn" onClick={restartGame}>
+              Restart game
             </button>
             <button type="button" className="play-btn" onClick={newGame}>
               Quit

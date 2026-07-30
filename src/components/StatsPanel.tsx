@@ -31,7 +31,7 @@ function fairnessLabelText(
 ): string {
   switch (label) {
     case 'tooFew':
-      return 'Too few rolls'
+      return `Need at least ${FAIRNESS_MIN_ROLLS} rolls`
     case 'balanced':
       return 'Balanced'
     case 'skewed':
@@ -306,7 +306,7 @@ export default function StatsPanel({
                     </dt>
                     <dd>{player.nestReturns}</dd>
                   </div>
-                  <div className="stats-metric stats-metric--progress">
+                  <div className="stats-metric">
                     <dt>
                       Progress
                       <InfoPopover title="How progress is calculated">
@@ -315,19 +315,22 @@ export default function StatsPanel({
                     </dt>
                     <dd>
                       <span className="stats-progress-value">{progress}%</span>
-                      <span
-                        className="stats-progress-bar"
-                        role="meter"
-                        aria-valuenow={progress}
-                        aria-valuemin={0}
-                        aria-valuemax={100}
-                      >
-                        <span
-                          className={`stats-progress-fill stats-progress-fill--${color}`}
-                          style={{ width: `${progress}%` }}
-                        />
-                      </span>
                     </dd>
+                  </div>
+                  <div className="stats-metric stats-metric--progress-bar">
+                    <span
+                      className="stats-progress-bar"
+                      role="meter"
+                      aria-valuenow={progress}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-label={`${progress}% progress`}
+                    >
+                      <span
+                        className={`stats-progress-fill stats-progress-fill--${color}`}
+                        style={{ width: `${progress}%` }}
+                      />
+                    </span>
                   </div>
                 </dl>
 

@@ -172,12 +172,16 @@ describe('parseMatchStats', () => {
 })
 
 describe('match overview helpers', () => {
-  it('sums turns and global totals', () => {
+  it('divides turns by player count and sums global totals', () => {
     let stats = emptyMatchStats(2)
     stats = recordRoll(stats, 0, [2, 6])
     stats = recordRoll(stats, 1, [3, 3])
     stats = recordCapture(stats, 0, 1)
     stats = recordNestReturn(stats, 1)
+    expect(matchTurnsPlayed(stats)).toBe(1)
+    stats = recordRoll(stats, 0, [1, 4])
+    expect(matchTurnsPlayed(stats)).toBe(1)
+    stats = recordRoll(stats, 1, [5, 5])
     expect(matchTurnsPlayed(stats)).toBe(2)
     expect(matchGlobalTotals(stats)).toEqual({
       eaten: 1,
