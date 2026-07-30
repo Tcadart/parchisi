@@ -48,7 +48,7 @@ parchisi/
 | `pieceLayout.ts` | Seat selection for player count, stack offsets, hit radii |
 | `dice.ts` | Two d6 + doubles helper |
 | `boardSettings.ts` | Case numbers, color combo, animation speed, debug / sound / easy-roll |
-| `sessionPersist.ts` | `localStorage` load/save + validation |
+| `sessionPersist.ts` | `sessionStorage` load/save + validation |
 | `sounds.ts` | Web Audio buffers for SFX |
 | `rulesDocs.ts` | Loads / selects copy from `public/rules.json` |
 
