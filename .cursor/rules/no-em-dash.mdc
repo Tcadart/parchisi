@@ -1,23 +1,24 @@
 ---
-description: Never use the em dash character (U+2014)
+description: Never use em dash, en dash, or other fancy dashes
 alwaysApply: true
 ---
 
-# No em dash
+# No fancy dashes
 
-Never use Unicode em dash U+2014 (UTF-8 bytes E2 80 94) in any output:
+Never use Unicode dash characters in any output. Forbidden code points include:
 
-- Chat replies
-- Code comments
-- Docs, commit messages, PR text
-- UI copy, rules, AGENTS.md, or any file you write or edit
+- U+2014 em dash
+- U+2013 en dash
+- U+2012 figure dash
+- U+2015 horizontal bar
+- U+2212 minus sign
 
-Use a comma, period, colon, parentheses, or a plain hyphen `-` instead.
+Use ASCII hyphen-minus `-` (U+002D), or a comma / period / colon / parentheses.
 
 ```text
-Bad:  Nest exit <U+2014> mandatory when possible
-Good: Nest exit: mandatory when possible
-Good: Nest exit - mandatory when possible
+Bad:  2<U+2013>4 players / Nest exit <U+2014> mandatory
+Good: 2-4 players / Nest exit: mandatory
+Good: Nest exit - mandatory
 ```
 
-Do not introduce this character when editing existing files.
+Applies to chat, code, comments, docs, commits, PRs, UI copy, and every file you write or edit.

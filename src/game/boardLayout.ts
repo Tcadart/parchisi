@@ -34,44 +34,44 @@ export const VISUAL_THIRD = 1
 /** Full board in visual units (3 equal thirds). */
 export const VISUAL_SIZE = VISUAL_THIRD * 3
 
-/** Display track number (1–68) → grid cell. */
+/** Display track number (1-68) → grid cell. */
 export const TRACK_CELLS: Cell[] = (() => {
   const cells: Cell[] = new Array(68)
-  // Bottom arm, right col: 1–8 (outer → inner)
+  // Bottom arm, right col: 1-8 (outer → inner)
   for (let i = 0; i < ARM_LENGTH; i++) {
     cells[i] = { col: MID + 1, row: LAST - i }
   }
-  // Right arm, bottom row: 9–16 (inner → outer)
+  // Right arm, bottom row: 9-16 (inner → outer)
   for (let i = 0; i < ARM_LENGTH; i++) {
     cells[ARM_LENGTH + i] = { col: CENTER_END + 1 + i, row: MID + 1 }
   }
   // Right arm outer middle: 17
   cells[16] = { col: LAST, row: MID }
-  // Right arm, top row: 18–25 (outer → inner)
+  // Right arm, top row: 18-25 (outer → inner)
   for (let i = 0; i < ARM_LENGTH; i++) {
     cells[17 + i] = { col: LAST - i, row: MID - 1 }
   }
-  // Top arm, right col: 26–33 (inner → outer)
+  // Top arm, right col: 26-33 (inner → outer)
   for (let i = 0; i < ARM_LENGTH; i++) {
     cells[25 + i] = { col: MID + 1, row: CENTER_START - 1 - i }
   }
   // Top arm outer middle: 34
   cells[33] = { col: MID, row: 0 }
-  // Top arm, left col: 35–42 (outer → inner)
+  // Top arm, left col: 35-42 (outer → inner)
   for (let i = 0; i < ARM_LENGTH; i++) {
     cells[34 + i] = { col: MID - 1, row: i }
   }
-  // Left arm, top row: 43–50 (inner → outer)
+  // Left arm, top row: 43-50 (inner → outer)
   for (let i = 0; i < ARM_LENGTH; i++) {
     cells[42 + i] = { col: CENTER_START - 1 - i, row: MID - 1 }
   }
   // Left arm outer middle: 51
   cells[50] = { col: 0, row: MID }
-  // Left arm, bottom row: 52–59 (outer → inner)
+  // Left arm, bottom row: 52-59 (outer → inner)
   for (let i = 0; i < ARM_LENGTH; i++) {
     cells[51 + i] = { col: i, row: MID + 1 }
   }
-  // Bottom arm, left col: 60–67 (inner → outer)
+  // Bottom arm, left col: 60-67 (inner → outer)
   for (let i = 0; i < ARM_LENGTH; i++) {
     cells[59 + i] = { col: MID - 1, row: CENTER_END + 1 + i }
   }
@@ -479,7 +479,7 @@ export function trackLabelAngle(n: number): number {
   if (n >= 9 && n <= 25) return -90
   if (n >= 26 && n <= 42) return 180
   if (n >= 43 && n <= 59) return 90
-  return 0 // 60–68
+  return 0 // 60-68
 }
 
 export { GRID, ARM_LENGTH, CENTER_START, CENTER_END, CENTER_SIZE, MID }

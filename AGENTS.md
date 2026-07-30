@@ -1,6 +1,6 @@
 # Parchisi - agent / contributor map
 
-Local hot-seat Parchisi SPA (Vite + React 19 + TypeScript). No backend, no AI opponents, no networking. 2–4 humans on one device.
+Local hot-seat Parchisi SPA (Vite + React 19 + TypeScript). No backend, no AI opponents, no networking. 2-4 humans on one device.
 
 ## Commands
 
@@ -47,11 +47,11 @@ Keep game logic in `src/game/*`. Components should stay presentational + event h
 ## Settled house rules (do not “fix” unless asked)
 
 - **Two dice** per roll; nest exit requires **5** (`NEST_EXIT_VALUE`) on one die, or both dice summing to 5. Any usable nest exit is mandatory when a nest piece can enter and start is not own-blockaded; otherwise that 5 may move on the board.
-- Main track **68** cells. Code is **0-based**; UI labels are **1–68**.
+- Main track **68** cells. Code is **0-based**; UI labels are **1-68**.
 - Color starts (display): Yellow **5**, Blue **22**, Red **39**, Green **56**.
 - Safe circles (display): **12, 17, 29, 34, 46, 51, 63, 68** (plus colored starts).
 - Home corridors (7 cells) run down the middle of each arm into the center.
-- Path is a **cross**; numbering 1–68 from yellow’s corner, clockwise around the board.
+- Path is a **cross**; numbering 1-68 from yellow’s corner, clockwise around the board.
 - Safe squares = colored starts + gray circles; no capture on safe, **except** nest exit onto your start may capture a single opponent there.
 - Two same-color pieces on a square = **blockade** (cannot pass/land). Track only.
 - Capture on non-safe track → opponent to nest + **+20** bonus move (`CAPTURE_BONUS`). Finish a piece → **+10** (`FINISH_BONUS`). Pending bonuses must be spent before rolled dice; unplayable bonuses are discarded.

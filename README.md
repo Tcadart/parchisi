@@ -1,6 +1,6 @@
 # Parchisi
 
-Local hot-seat Parchisi for **2–4 human players** on one device. Vite + React + TypeScript. No AI, no networking.
+Local hot-seat Parchisi for **2-4 human players** on one device. Vite + React + TypeScript. No AI, no networking.
 
 ## Development
 

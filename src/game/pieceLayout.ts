@@ -96,7 +96,7 @@ export const NEST_SLOT_LOCAL: { x: number; y: number }[] = [
   { x: VISUAL_THIRD - COIN_INSET, y: VISUAL_THIRD - COIN_INSET },
 ]
 
-/** Seats in turn order for a 2–4 player game (clockwise from sw / bottom-left). */
+/** Seats in turn order for a 2-4 player game (clockwise from sw / bottom-left). */
 export function seatsForPlayerCount(count: 2 | 3 | 4): HomeSeat[] {
   if (count === 2) return ['sw', 'ne']
   if (count === 3) return ['sw', 'se', 'ne']

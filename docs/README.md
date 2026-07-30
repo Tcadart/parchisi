@@ -1,6 +1,6 @@
 # Parchisi documentation
 
-Local hot-seat Parchisi SPA: **2–4 humans** on one device. Vite + React 19 + TypeScript. No backend, no AI opponents, no networking.
+Local hot-seat Parchisi SPA: **2-4 humans** on one device. Vite + React 19 + TypeScript. No backend, no AI opponents, no networking.
 
 | Doc | Contents |
 |-----|----------|

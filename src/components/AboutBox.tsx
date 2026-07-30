@@ -10,7 +10,7 @@ import FossBuiltCredit from './FossBuiltCredit'
 
 const APP_NAME = 'Parchisi'
 const APP_DESCRIPTION =
-  'A local hot-seat Parchisi game for 2–4 human players on one device. No AI opponents, no networking - just pass-and-play.'
+  'A local hot-seat Parchisi game for 2-4 human players on one device. No AI opponents, no networking - just pass-and-play.'
 const APP_LICENSE_NAME = 'GNU GPL v3 (or later)'
 const APP_LICENSE_URL = 'https://www.gnu.org/licenses/gpl-3.0.html'
 const FREESOUND_URL = 'https://freesound.org'

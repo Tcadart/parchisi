@@ -1,6 +1,6 @@
 # Implementation details
 
-Indexing convention: **code is 0-based** on the track; **UI labels are 1–68**. Prefer [`AGENTS.md`](../AGENTS.md) for the settled house-rules checklist; this page describes how that maps onto code.
+Indexing convention: **code is 0-based** on the track; **UI labels are 1-68**. Prefer [`AGENTS.md`](../AGENTS.md) for the settled house-rules checklist; this page describes how that maps onto code.
 
 For day-to-day tooling and shipping, see [setup.md](./setup.md) and [deployment.md](./deployment.md).
 
@@ -60,7 +60,7 @@ Helpers used by App:
 ## Board geometry
 
 - Cross board: `GRID = ARM_LENGTH * 2 + CENTER_SIZE` (classic 19).
-- `TRACK_CELLS` maps display 1–68 → grid `{ col, row }` (built in `boardLayout.ts`).
+- `TRACK_CELLS` maps display 1-68 → grid `{ col, row }` (built in `boardLayout.ts`).
 - **Seats** (`HomeSeat`) are corners; **paint colors** are a separate permutation (`homeSeats.ts` / settings `homeColorCombo`).
 - **Starts are seat-keyed**, not color-keyed: `START_SQUARES` is `se: 5`, `ne: 22`, `nw: 39`, `sw: 56`. The familiar “Yellow 5 / Blue 22 / Red 39 / Green 56” labels only hold for the **default** color combo; rotating `homeColorCombo` recolors seats without moving start cells.
 - `middleShrink` setting adjusts center vs arm case size; piece stacking / hit targets in `pieceLayout.ts`.

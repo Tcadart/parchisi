@@ -35,5 +35,5 @@ export const CENTER_END = ARM_LENGTH + CENTER_SIZE - 1
 /** Middle column/row of the board (home corridors + goal). */
 export const MID = ARM_LENGTH + Math.floor(CENTER_SIZE / 2)
 
-/** Main track length (display numbers 1–68). */
+/** Main track length (display numbers 1-68). */
 export const TRACK_LENGTH = 68

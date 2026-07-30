@@ -5,7 +5,7 @@ alwaysApply: true
 
 # Parchisi
 
-Local Vite + React + TS hot-seat game. 2–4 humans, no AI, no network.
+Local Vite + React + TS hot-seat game. 2-4 humans, no AI, no network.
 
 ## Do not re-discover
 
@@ -22,7 +22,7 @@ Trust `AGENTS.md`. Prefer opening named files over tree walks / broad greps.
 | Board render / piece clicks | `src/components/Board.tsx` |
 | Dice UI | `src/components/PlayerDice.tsx` |
 
-## House rules (0-based code, 1–68 UI)
+## House rules (0-based code, 1-68 UI)
 
 - Two dice; leave nest on **5** (one die, or both summing to 5). Nest exit is mandatory when a nest piece can enter and start is not own-blockaded; otherwise that 5 may move on the board.
 - Starts display 5/22/39/56 (Y/B/R/G). Safes 12/17/29/34/46/51/63/68. Home stretch = middle of each arm.

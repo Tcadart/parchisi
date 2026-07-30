@@ -17,7 +17,7 @@ export function isBonusValue(value: number): boolean {
   return value === CAPTURE_BONUS || value === FINISH_BONUS
 }
 
-/** Track cell (display 1–68) where that seat turns into the home corridor. */
+/** Track cell (display 1-68) where that seat turns into the home corridor. */
 export const EXIT_SQUARES: Record<HomeSeat, number> = {
   se: 68,
   ne: 17,
@@ -51,7 +51,7 @@ function createInitialState(
   endCondition: EndCondition = 'untilOneLeft',
 ): GameState {
   if (seats.length < 2 || seats.length > 4) {
-    throw new Error('Regular variant needs 2–4 players')
+    throw new Error('Regular variant needs 2-4 players')
   }
   return {
     variantId: 'regular',
