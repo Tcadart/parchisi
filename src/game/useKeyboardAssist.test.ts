@@ -14,6 +14,7 @@ const closedModals = {
   aboutOpen: false,
   quitConfirmOpen: false,
   debugDiceOpen: false,
+  statsOpen: false,
 }
 
 function firstPlayablePiece(state: GameState): number | null {

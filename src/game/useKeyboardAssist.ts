@@ -9,6 +9,7 @@ export type KeyboardAssistModals = {
   aboutOpen: boolean
   quitConfirmOpen: boolean
   debugDiceOpen: boolean
+  statsOpen: boolean
 }
 
 export type UseKeyboardAssistOptions = {
@@ -28,7 +29,8 @@ function isModalOpen(modals: KeyboardAssistModals): boolean {
     modals.rulesOpen ||
     modals.aboutOpen ||
     modals.quitConfirmOpen ||
-    modals.debugDiceOpen
+    modals.debugDiceOpen ||
+    modals.statsOpen
   )
 }
 

@@ -8,6 +8,11 @@ import {
 } from './boardSettings'
 import { TRACK_LENGTH } from './constants'
 import { HOME_SEATS, type HomeSeat } from './homeSeats'
+import {
+  emptyMatchStats,
+  parseMatchStats,
+  type MatchStats,
+} from './matchStats'
 import { HOME_LENGTH, PIECES_PER_PLAYER } from './rules'
 import type { EndCondition, GameState, PiecePos, TurnPhase } from './types'
 
@@ -22,6 +27,8 @@ export type PersistedSession = {
   playUntilOneLeft: boolean
   game: GameState | null
   playerLastRolls: ([number, number] | null)[]
+  /** Per-seat match stats; empty when no game. */
+  matchStats: MatchStats
 }
 
 const HOME_SEAT_SET = new Set<string>(HOME_SEATS)
@@ -289,6 +296,10 @@ function parseSession(raw: unknown): PersistedSession | null {
     return null
   }
 
+  const statsLength = game === null ? 0 : game.seats.length
+  const matchStats = parseMatchStats(raw.matchStats, statsLength)
+  if (matchStats === null) return null
+
   return {
     version: raw.version,
     settings,
@@ -296,6 +307,7 @@ function parseSession(raw: unknown): PersistedSession | null {
     playUntilOneLeft,
     game,
     playerLastRolls: game === null ? [] : raw.playerLastRolls,
+    matchStats: game === null ? emptyMatchStats(0) : matchStats,
   }
 }
 

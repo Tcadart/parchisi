@@ -4,6 +4,8 @@ import {
   DEFAULT_BOARD_SETTINGS,
   MIDDLE_SHRINK_MAX,
 } from './boardSettings'
+import { emptyMatchStats, recordCapture } from './matchStats'
+import { regularRules } from './rules'
 import {
   loadSession,
   saveSession,
@@ -42,6 +44,7 @@ describe('sessionPersist board settings', () => {
       playUntilOneLeft: true,
       game: null,
       playerLastRolls: [],
+      matchStats: emptyMatchStats(0),
     })
     const loaded = loadSession()
     expect(loaded?.settings).toEqual(DEFAULT_BOARD_SETTINGS)
@@ -86,7 +89,36 @@ describe('sessionPersist board settings', () => {
       playUntilOneLeft: true,
       game: null,
       playerLastRolls: [],
+      matchStats: emptyMatchStats(0),
     })
     expect(loadSession()?.settings.speedfast).toBe(true)
+  })
+
+  it('defaults matchStats when omitted and round-trips with a game', () => {
+    const game = regularRules.createInitialState(['se', 'nw'])
+    localStorage.setItem(
+      SESSION_STORAGE_KEY,
+      JSON.stringify({
+        version: SESSION_VERSION,
+        settings: DEFAULT_BOARD_SETTINGS,
+        playerCount: 2,
+        playUntilOneLeft: true,
+        game,
+        playerLastRolls: [null, null],
+      }),
+    )
+    expect(loadSession()?.matchStats).toEqual(emptyMatchStats(2))
+
+    const matchStats = recordCapture(emptyMatchStats(2), 0, 1)
+    saveSession({
+      version: SESSION_VERSION,
+      settings: DEFAULT_BOARD_SETTINGS,
+      playerCount: 2,
+      playUntilOneLeft: true,
+      game,
+      playerLastRolls: [null, null],
+      matchStats,
+    })
+    expect(loadSession()?.matchStats).toEqual(matchStats)
   })
 })

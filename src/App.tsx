@@ -11,6 +11,7 @@ import PlayerDice from './components/PlayerDice'
 import RulesInfo from './components/RulesInfo'
 import SettingsBox from './components/SettingsBox'
 import SetupScreen from './components/SetupScreen'
+import StatsPanel from './components/StatsPanel'
 import ToolbarMenu from './components/ToolbarMenu'
 import WinScreen from './components/WinScreen'
 import {
@@ -32,6 +33,12 @@ import {
   seatColorsForCombo,
   type HomeSeat,
 } from './game/homeSeats'
+import {
+  emptyMatchStats,
+  recordCapture,
+  recordNestReturn,
+  recordRoll,
+} from './game/matchStats'
 import { seatsForPlayerCount } from './game/pieceLayout'
 import { selectionAfterMove } from './game/playableOrder'
 import {
@@ -88,6 +95,7 @@ function App() {
   const [aboutOpen, setAboutOpen] = useState(false)
   const [quitConfirmOpen, setQuitConfirmOpen] = useState(false)
   const [debugDiceOpen, setDebugDiceOpen] = useState(false)
+  const [statsOpen, setStatsOpen] = useState(false)
   const [playerCount, setPlayerCount] = useState<2 | 3 | 4>(
     () => getBootSession()?.playerCount ?? 4,
   )
@@ -100,6 +108,12 @@ function App() {
   const [playerLastRolls, setPlayerLastRolls] = useState<
     ([number, number] | null)[]
   >(() => getBootSession()?.playerLastRolls ?? [])
+  const [matchStats, setMatchStats] = useState(() => {
+    const boot = getBootSession()
+    if (boot?.matchStats) return boot.matchStats
+    const seatCount = boot?.game?.seats.length ?? 0
+    return emptyMatchStats(seatCount)
+  })
   const [selectedPieceIndex, setSelectedPieceIndex] = useState<number | null>(
     () => {
       const g = getBootSession()?.game ?? null
@@ -159,8 +173,9 @@ function App() {
       playUntilOneLeft,
       game,
       playerLastRolls,
+      matchStats,
     })
-  }, [settings, playerCount, playUntilOneLeft, game, playerLastRolls])
+  }, [settings, playerCount, playUntilOneLeft, game, playerLastRolls, matchStats])
 
   // Only when the player must roll (green arrow), after anim/UI settles - once per roll.
   const needsDiceRoll =
@@ -208,6 +223,7 @@ function App() {
       aboutOpen,
       quitConfirmOpen,
       debugDiceOpen,
+      statsOpen,
     },
     diePickerOpen,
     setDiePickerOpen,
@@ -313,6 +329,11 @@ function App() {
     // Lock before setGame so chained auto-moves (break → nest exit) wait for anim.
     setIsPieceAnim(true)
     setGame(next)
+    if (move.captures) {
+      setMatchStats((prev) =>
+        recordCapture(prev, move.playerIndex, move.captures!.playerIndex),
+      )
+    }
     setDiePickerOpen(false)
     setSelectedPieceIndex(
       next.phase === 'moving'
@@ -415,7 +436,17 @@ function App() {
       rollTimerRef.current = null
     }
     rollTimerRef.current = window.setTimeout(() => {
+      const playerIndex = pending.currentPlayer
+      const nestBefore = pending.pieces[playerIndex]!.filter(
+        (p) => p.kind === 'nest',
+      ).length
       const penalized = applyDoublesPenalty(pending)
+      const nestAfter = penalized.pieces[playerIndex]!.filter(
+        (p) => p.kind === 'nest',
+      ).length
+      if (nestAfter > nestBefore) {
+        setMatchStats((prev) => recordNestReturn(prev, playerIndex))
+      }
       setGame(penalized)
       resolvingDoublesPenaltyRef.current = false
       rollTimerRef.current = window.setTimeout(() => {
@@ -435,6 +466,8 @@ function App() {
     setIsPieceAnim(false)
     setRollingPlayerIndex(null)
     setPlayerLastRolls(seats.map(() => null))
+    setMatchStats(emptyMatchStats(seats.length))
+    setStatsOpen(false)
     pendingFinishRef.current = null
     setFinishBurst(null)
     setHoldWinScreen(false)
@@ -460,6 +493,8 @@ function App() {
     setIsPieceAnim(false)
     setRollingPlayerIndex(null)
     setPlayerLastRolls([])
+    setMatchStats(emptyMatchStats(0))
+    setStatsOpen(false)
     pendingFinishRef.current = null
     setFinishBurst(null)
     setHoldWinScreen(false)
@@ -475,6 +510,9 @@ function App() {
 
     const next = rules.rollDice(game, roll)
     const playerIndex = game.currentPlayer
+    if (next.lastRoll) {
+      setMatchStats((prev) => recordRoll(prev, playerIndex, next.lastRoll!))
+    }
     const penaltyPending = isDoublesPenaltyPending(next)
     const canPlay = next.phase === 'moving' && !penaltyPending
     rollOpportunityRef.current += 1
@@ -637,9 +675,12 @@ function App() {
         <FullscreenToggle />
         <ToolbarMenu
           canLeave={playing}
+          canStats={playing}
+          statsOpen={statsOpen}
           focusToken={menuFocusToken}
           onRules={() => setRulesOpen(true)}
           onSettings={() => setSettingsOpen(true)}
+          onToggleStats={() => setStatsOpen((open) => !open)}
           onAbout={() => setAboutOpen(true)}
           onLeave={() => setQuitConfirmOpen(true)}
         />
@@ -729,6 +770,15 @@ function App() {
 
       {aboutOpen ? (
         <AboutBox onClose={() => setAboutOpen(false)} />
+      ) : null}
+
+      {statsOpen && game !== null ? (
+        <StatsPanel
+          game={game}
+          matchStats={matchStats}
+          seatColors={seatColors}
+          onClose={() => setStatsOpen(false)}
+        />
       ) : null}
 
       {settings.debugMode ? (

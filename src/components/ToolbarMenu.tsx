@@ -2,10 +2,15 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 
 type Props = {
   canLeave: boolean
+  /** When true, show the Stats menu item (match in progress). */
+  canStats?: boolean
+  /** Whether the stats panel is open. */
+  statsOpen?: boolean
   /** Bump to focus the menu trigger (keyboard realm swap). */
   focusToken?: number
   onRules: () => void
   onSettings: () => void
+  onToggleStats?: () => void
   onAbout: () => void
   onLeave: () => void
 }
@@ -26,9 +31,12 @@ function MenuIcon({ children }: { children: ReactNode }) {
 
 export default function ToolbarMenu({
   canLeave,
+  canStats = false,
+  statsOpen = false,
   focusToken = 0,
   onRules,
   onSettings,
+  onToggleStats,
   onAbout,
   onLeave,
 }: Props) {
@@ -128,6 +136,23 @@ export default function ToolbarMenu({
             </MenuIcon>
             Settings
           </button>
+          {canStats && onToggleStats ? (
+            <button
+              type="button"
+              className="toolbar-menu-item"
+              role="menuitemcheckbox"
+              aria-checked={statsOpen}
+              onClick={() => run(onToggleStats)}
+            >
+              <MenuIcon>
+                <path
+                  fill="currentColor"
+                  d="M5 9.2h3V19H5V9.2ZM10.6 5h2.8v14h-2.8V5ZM16.2 13H19v6h-2.8v-6Z"
+                />
+              </MenuIcon>
+              Stats
+            </button>
+          ) : null}
           <button
             type="button"
             className="toolbar-menu-item"
