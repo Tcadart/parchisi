@@ -13,7 +13,7 @@ No database, Redis, or other services. Everything runs in the browser.
 ## Install
 
 ```bash
-cd parcheesi
+cd parchisi
 npm install
 ```
 

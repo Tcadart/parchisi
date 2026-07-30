@@ -3,7 +3,7 @@
 ## High-level shape
 
 ```
-parcheesi/
+parchisi/
 ├── public/           # Static assets (rules JSON, sounds, favicon)
 ├── src/
 │   ├── main.tsx      # React entry

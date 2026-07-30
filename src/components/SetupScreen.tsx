@@ -16,7 +16,7 @@ export default function SetupScreen({
 }: Props) {
   return (
     <div className="setup-screen">
-      <p className="setup-lead">Hot-seat Parcheesi — Regular rules</p>
+      <p className="setup-lead">Hot-seat Parchisi — Regular rules</p>
       <fieldset className="setup-players">
         <legend>Players</legend>
         <div className="setup-player-choices">

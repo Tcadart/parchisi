@@ -576,7 +576,7 @@ function App() {
         />
       </div>
 
-      <h1>Parcheesi</h1>
+      <h1>Parchisi</h1>
 
       {game === null ? (
         <SetupScreen

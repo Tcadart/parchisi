@@ -1,6 +1,6 @@
-# Parcheesi — agent / contributor map
+# Parchisi — agent / contributor map
 
-Local hot-seat Parcheesi SPA (Vite + React 19 + TypeScript). No backend, no AI opponents, no networking. 2–4 humans on one device.
+Local hot-seat Parchisi SPA (Vite + React 19 + TypeScript). No backend, no AI opponents, no networking. 2–4 humans on one device.
 
 ## Commands
 

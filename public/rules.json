@@ -3,7 +3,7 @@
   "variants": {
     "classic": {
       "id": "classic",
-      "title": "Classic Parcheesi",
+      "title": "Classic Parchisi",
       "subtitle": "The default house rules for this game.",
       "sections": [
         {
@@ -81,7 +81,7 @@
     "spanish": {
       "id": "spanish",
       "title": "Spanish Parchís",
-      "subtitle": "Like classic Parcheesi, but different colors may share a protected square.",
+      "subtitle": "Like classic Parchisi, but different colors may share a protected square.",
       "sections": [
         {
           "heading": "Setup",

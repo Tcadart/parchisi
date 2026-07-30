@@ -1,9 +1,9 @@
 ---
-description: Parcheesi project map and settled rules — read before exploring
+description: Parchisi project map and settled rules — read before exploring
 alwaysApply: true
 ---
 
-# Parcheesi
+# Parchisi
 
 Local Vite + React + TS hot-seat game. 2–4 humans, no AI, no network.
 

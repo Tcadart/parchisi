@@ -517,7 +517,7 @@ export default function Board({
       viewBox={`${-FRAME_PAD} ${-FRAME_PAD} ${VIEW} ${VIEW}`}
       role="img"
       aria-label={
-        easyRollActive ? 'Parchís board — tap to roll' : 'Parchís board'
+        easyRollActive ? 'Parchisi board — tap to roll' : 'Parchisi board'
       }
       onClick={handleBoardClick}
     >

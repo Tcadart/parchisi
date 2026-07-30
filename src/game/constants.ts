@@ -1,4 +1,4 @@
-/** Player / nest colors matching the classic Parchís board. */
+/** Player / nest colors matching the classic Parchisi board. */
 export const COLORS = {
   red: '#EA4936',
   blue: '#1E90FF',

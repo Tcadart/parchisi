@@ -77,7 +77,7 @@ Notable UI-only behaviour on top of the engine:
 
 `src/game/sessionPersist.ts`:
 
-- Key: `parcheesi.session.v1` (`SESSION_VERSION = 1`)
+- Key: `parchisi.session.v1` (`SESSION_VERSION = 1`); loads legacy `parcheesi.session.v1` once and migrates
 - Stores settings, player count, end-condition preference, `GameState | null`, per-player last rolls
 - Load path validates shapes (seats, piece positions, dice, phases); invalid data is dropped
 
