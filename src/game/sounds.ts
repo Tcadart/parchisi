@@ -8,6 +8,7 @@ export type SoundId =
   | 'hoHoHo'
   | 'hallelujah'
   | 'plus10Bonus'
+  | 'brokenBlockade'
 
 const SOUND_URLS: Record<SoundId, string> = {
   rollingDice: '/sounds/rolling-dice1.wav',
@@ -15,17 +16,68 @@ const SOUND_URLS: Record<SoundId, string> = {
   firework: '/sounds/firework.wav',
   buttonClick: '/sounds/simple-tick.wav',
   capture: '/sounds/demoniac-laught2.wav',
-  hoHoHo: '/sounds/ho-ho-ho.mp3',
+  hoHoHo: '/sounds/ho-ho-ho.wav',
   hallelujah: '/sounds/hallelujah-success.mp3',
   plus10Bonus: '/sounds/plus10-bonus.wav',
+  brokenBlockade: '/sounds/broken-blockade.wav',
 }
 
 let soundEnabled = true
 let lastPlay: { id: SoundId; at: number } | null = null
+let audioCtx: AudioContext | null = null
+const bufferCache = new Map<string, AudioBuffer>()
+const bufferLoading = new Map<string, Promise<AudioBuffer>>()
 
 /** Keep in sync with board settings (`soundEnabled`). */
 export function setSoundEnabled(enabled: boolean): void {
   soundEnabled = enabled
+}
+
+/** Resume (or create) AudioContext during a user gesture so delayed SFX can play. */
+function unlockAudioContext(): AudioContext | null {
+  const AC =
+    window.AudioContext ??
+    (window as unknown as { webkitAudioContext?: typeof AudioContext })
+      .webkitAudioContext
+  if (!AC) return null
+  if (!audioCtx) audioCtx = new AC()
+  if (audioCtx.state === 'suspended') void audioCtx.resume()
+  return audioCtx
+}
+
+function loadBuffer(
+  ctx: AudioContext,
+  url: string,
+): Promise<AudioBuffer> {
+  const cached = bufferCache.get(url)
+  if (cached) return Promise.resolve(cached)
+  let pending = bufferLoading.get(url)
+  if (!pending) {
+    pending = fetch(url)
+      .then((res) => {
+        if (!res.ok) throw new Error(`sound fetch ${res.status}`)
+        return res.arrayBuffer()
+      })
+      .then((data) => ctx.decodeAudioData(data.slice(0)))
+      .then((buf) => {
+        bufferCache.set(url, buf)
+        bufferLoading.delete(url)
+        return buf
+      })
+      .catch((err) => {
+        bufferLoading.delete(url)
+        throw err
+      })
+    bufferLoading.set(url, pending)
+  }
+  return pending
+}
+
+function playViaElement(url: string): void {
+  const audio = new Audio(url)
+  void audio.play().catch(() => {
+    /* Autoplay or missing file — ignore */
+  })
 }
 
 /** Play a one-shot SFX when sound is enabled. Overlaps are allowed. */
@@ -35,8 +87,23 @@ export function playSound(id: SoundId): void {
   const now = performance.now()
   if (lastPlay && lastPlay.id === id && now - lastPlay.at < 50) return
   lastPlay = { id, at: now }
-  const audio = new Audio(SOUND_URLS[id])
-  void audio.play().catch(() => {
-    /* Autoplay or missing file — ignore */
-  })
+
+  const url = SOUND_URLS[id]
+  const ctx = unlockAudioContext()
+  if (!ctx) {
+    playViaElement(url)
+    return
+  }
+
+  void loadBuffer(ctx, url)
+    .then(async (buffer) => {
+      if (ctx.state === 'suspended') await ctx.resume()
+      const src = ctx.createBufferSource()
+      src.buffer = buffer
+      src.connect(ctx.destination)
+      src.start()
+    })
+    .catch(() => {
+      playViaElement(url)
+    })
 }

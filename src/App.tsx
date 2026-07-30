@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import Board from './components/Board'
+import ClusterStateDebugMenu from './components/ClusterStateDebugMenu'
 import DebugDicePicker from './components/DebugDicePicker'
 import FinishFireworks from './components/FinishFireworks'
 import FullscreenToggle from './components/FullscreenToggle'
@@ -7,6 +8,7 @@ import PlayerDice from './components/PlayerDice'
 import RulesInfo from './components/RulesInfo'
 import SettingsBox from './components/SettingsBox'
 import SetupScreen from './components/SetupScreen'
+import ToolbarMenu from './components/ToolbarMenu'
 import WinScreen from './components/WinScreen'
 import {
   DEFAULT_BOARD_SETTINGS,
@@ -18,13 +20,14 @@ import {
   type HomeSeat,
 } from './game/homeSeats'
 import { seatsForPlayerCount } from './game/pieceLayout'
-import { isDoubles } from './game/dice'
 import {
+  applyDoublesPenalty,
   CAPTURE_BONUS,
   FINISH_BONUS,
-  forcedSumNestExitMove,
+  forcedBlockadeBreakMove,
+  forcedNestExitMove,
   getRules,
-  MAX_CONSECUTIVE_DOUBLES,
+  isDoublesPenaltyPending,
 } from './game/rules'
 import {
   loadSession,
@@ -39,6 +42,12 @@ const rules = getRules('regular')
 const ROLL_ANIM_MS = 300
 /** Pause after an unplayable roll so the faces are readable before the next seat. */
 const UNPLAYABLE_ROLL_PAUSE_MS = 500
+/** Match `.cluster-badge--flash` / piece-playable-flash duration. */
+const DOUBLES_BADGE_FLASH_MS = 400
+/** Nest-return glide after 3rd-doubles penalty is applied. */
+const DOUBLES_PENALTY_NEST_MS = 550
+/** Match `broken-blockade.wav` length; auto blockade break moves after the cue. */
+const BROKEN_BLOCKADE_MS = 1260
 
 const CORNER_SEATS: HomeSeat[] = ['nw', 'ne', 'sw', 'se']
 
@@ -119,6 +128,7 @@ function App() {
   const [isRollingAnim, setIsRollingAnim] = useState(false)
   const [isPieceAnim, setIsPieceAnim] = useState(false)
   const [playableFlashId, setPlayableFlashId] = useState(0)
+  const [doublesBadgeFlashId, setDoublesBadgeFlashId] = useState(0)
   const [rollingPlayerIndex, setRollingPlayerIndex] = useState<number | null>(
     null,
   )
@@ -129,6 +139,8 @@ function App() {
     color: PlayerColor
     shotCount: 1 | 3
   } | null>(null)
+  /** Hide win popup until finish fireworks (incl. pre-burst handoff) complete. */
+  const [holdWinScreen, setHoldWinScreen] = useState(false)
   const rollTimerRef = useRef<number | null>(null)
   const pendingFinishRef = useRef<{
     color: PlayerColor
@@ -138,6 +150,12 @@ function App() {
   /** Bumped when a roll is taken (or game reset); your-turn plays once per id. */
   const rollOpportunityRef = useRef(0)
   const playedRollOpportunityRef = useRef<number | null>(null)
+  const resolvingDoublesPenaltyRef = useRef(false)
+  const resolvingBreakTelegraphRef = useRef(false)
+  /** Piece highlighted during auto blockade-break cue (input locked). */
+  const [breakTelegraphPiece, setBreakTelegraphPiece] = useState<number | null>(
+    null,
+  )
 
   useEffect(() => {
     return () => {
@@ -182,7 +200,11 @@ function App() {
 
   const seatColors = seatColorsForCombo(settings.homeColorCombo)
   const inputLocked =
-    isRollingAnim || isPieceAnim || rollHandoffLock || debugDiceOpen
+    isRollingAnim ||
+    isPieceAnim ||
+    rollHandoffLock ||
+    debugDiceOpen ||
+    breakTelegraphPiece !== null
   const legal =
     game && game.phase === 'moving' && !inputLocked
       ? rules.listLegalMoves(game)
@@ -207,12 +229,28 @@ function App() {
 
   const showPlayable =
     game !== null && game.phase === 'moving' && !inputLocked
-  const playableForUi = showPlayable ? playablePieceIndexes : new Set<number>()
+  const playableForUi =
+    breakTelegraphPiece !== null
+      ? new Set([breakTelegraphPiece])
+      : showPlayable
+        ? playablePieceIndexes
+        : new Set<number>()
   const dieValuesForUi = showPlayable
     ? playableDieValues
     : new Map<number, number[]>()
-  const selectedForUi = showPlayable ? selectedPieceIndex : null
-  const pickerForUi = showPlayable ? pickerMoves : []
+  const selectedForUi =
+    breakTelegraphPiece !== null
+      ? breakTelegraphPiece
+      : showPlayable
+        ? selectedPieceIndex
+        : null
+  const pickerForUi =
+    showPlayable && pickerMoves.length > 1 ? pickerMoves : []
+  const easyRollActive =
+    settings.easyRoll &&
+    game !== null &&
+    game.phase === 'rolling' &&
+    !inputLocked
 
   const winnerColor =
     game !== null && game.winner !== null
@@ -229,6 +267,9 @@ function App() {
       rollTimerRef.current = null
     }
     setRollHandoffLock(false)
+    setBreakTelegraphPiece(null)
+    resolvingDoublesPenaltyRef.current = false
+    resolvingBreakTelegraphRef.current = false
   }
 
   function triggerFinishFireworks(color: PlayerColor, shotCount: 1 | 3) {
@@ -248,6 +289,8 @@ function App() {
   /** Apply one move; highlight sole playable piece if another die remains. */
   function applyPlayerMove(state: GameState, move: LegalMove) {
     const next = rules.applyMove(state, move)
+    // Lock before setGame so chained auto-moves (break → nest exit) wait for anim.
+    setIsPieceAnim(true)
     setGame(next)
     setSelectedPieceIndex(
       next.phase === 'moving' ? solePlayablePiece(next) : null,
@@ -264,23 +307,61 @@ function App() {
         color: seatColors[state.seats[move.playerIndex]],
         shotCount: colorFinished ? 3 : 1,
       }
+      if (next.phase === 'won') setHoldWinScreen(true)
     }
   }
 
-  /** Sum-to-5 nest exit is forced and auto-played (no piece click). */
-  function applyForcedSumNestExit(state: GameState): boolean {
-    const forced = forcedSumNestExitMove(state)
+  /**
+   * Forced doubles blockade break (single blockade): highlight + broken-blockade cue,
+   * then move when the sound ends.
+   */
+  function beginForcedBlockadeBreak(state: GameState): boolean {
+    const forced = forcedBlockadeBreakMove(state)
+    if (!forced) return false
+    if (resolvingBreakTelegraphRef.current) return true
+    resolvingBreakTelegraphRef.current = true
+    setBreakTelegraphPiece(forced.pieceIndex)
+    setSelectedPieceIndex(forced.pieceIndex)
+    setPlayableFlashId((n) => n + 1)
+    playSound('brokenBlockade')
+    if (rollTimerRef.current !== null) {
+      window.clearTimeout(rollTimerRef.current)
+    }
+    rollTimerRef.current = window.setTimeout(() => {
+      rollTimerRef.current = null
+      setBreakTelegraphPiece(null)
+      resolvingBreakTelegraphRef.current = false
+      applyPlayerMove(state, forced)
+    }, BROKEN_BLOCKADE_MS)
+    return true
+  }
+
+  /** Forced nest exit (single 5 or sum-to-5) is auto-played (no piece click). */
+  function applyForcedNestExit(state: GameState): boolean {
+    const forced = forcedNestExitMove(state)
     if (!forced) return false
     applyPlayerMove(state, forced)
     return true
   }
 
-  // After roll (or session restore): auto-enter on a composed 5.
+  // After roll (or session restore): auto-break / auto-enter when forced.
   useEffect(() => {
     if (!game || game.phase !== 'moving' || isRollingAnim || isPieceAnim) return
-    applyForcedSumNestExit(game)
+    if (isDoublesPenaltyPending(game)) return
+    if (resolvingBreakTelegraphRef.current || breakTelegraphPiece !== null)
+      return
+    if (beginForcedBlockadeBreak(game)) return
+    applyForcedNestExit(game)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- run when game/anim flags change
-  }, [game, isRollingAnim, isPieceAnim])
+  }, [game, isRollingAnim, isPieceAnim, breakTelegraphPiece])
+
+  // Session restore: resolve pending 3rd-doubles if idle.
+  useEffect(() => {
+    if (!game || isRollingAnim || isPieceAnim || rollHandoffLock) return
+    if (!isDoublesPenaltyPending(game)) return
+    beginDoublesPenaltySequence(game)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- idle pending only
+  }, [game, isRollingAnim, isPieceAnim, rollHandoffLock])
 
   // If a finish move never started a piece animation, still burst shortly after.
   useEffect(() => {
@@ -294,6 +375,27 @@ function App() {
     return () => window.clearTimeout(t)
   }, [game, isPieceAnim])
 
+  function beginDoublesPenaltySequence(pending: GameState) {
+    if (resolvingDoublesPenaltyRef.current) return
+    if (!isDoublesPenaltyPending(pending)) return
+    resolvingDoublesPenaltyRef.current = true
+    setRollHandoffLock(true)
+    setDoublesBadgeFlashId((n) => n + 1)
+    if (rollTimerRef.current !== null) {
+      window.clearTimeout(rollTimerRef.current)
+      rollTimerRef.current = null
+    }
+    rollTimerRef.current = window.setTimeout(() => {
+      const penalized = applyDoublesPenalty(pending)
+      setGame(penalized)
+      resolvingDoublesPenaltyRef.current = false
+      rollTimerRef.current = window.setTimeout(() => {
+        rollTimerRef.current = null
+        setRollHandoffLock(false)
+      }, DOUBLES_PENALTY_NEST_MS)
+    }, DOUBLES_BADGE_FLASH_MS)
+  }
+
   function startGame() {
     clearRollTimer()
     const seats = seatsForPlayerCount(playerCount)
@@ -304,6 +406,7 @@ function App() {
     setPlayerLastRolls(seats.map(() => null))
     pendingFinishRef.current = null
     setFinishBurst(null)
+    setHoldWinScreen(false)
     rollOpportunityRef.current += 1
     playedRollOpportunityRef.current = null
     setGame(
@@ -325,6 +428,7 @@ function App() {
     setPlayerLastRolls([])
     pendingFinishRef.current = null
     setFinishBurst(null)
+    setHoldWinScreen(false)
     rollOpportunityRef.current += 1
     playedRollOpportunityRef.current = null
     setGame(null)
@@ -336,19 +440,17 @@ function App() {
 
     const next = rules.rollDice(game, roll)
     const playerIndex = game.currentPlayer
-    const canPlay = next.phase === 'moving'
-    const tripleDoubles =
-      next.lastRoll !== null &&
-      isDoubles(next.lastRoll) &&
-      game.consecutiveDoubles + 1 >= MAX_CONSECUTIVE_DOUBLES
+    const penaltyPending = isDoublesPenaltyPending(next)
+    const canPlay = next.phase === 'moving' && !penaltyPending
     rollOpportunityRef.current += 1
+    // Play during the click gesture (not after roll/badge timers) so autoplay allows it.
     playSound('rollingDice')
-    if (tripleDoubles) playSound('hoHoHo')
+    if (penaltyPending) playSound('hoHoHo')
     setSelectedPieceIndex(null)
     setRollingPlayerIndex(playerIndex)
     setIsRollingAnim(true)
-    // Defer turn advance when the roll is unplayable so faces stay readable.
-    if (canPlay) setGame(next)
+    // Show faces during tumble (including pending 3rd-doubles penalty).
+    if (canPlay || penaltyPending) setGame(next)
     setPlayerLastRolls((prev) => {
       const copy = [...prev]
       copy[playerIndex] = next.lastRoll
@@ -357,15 +459,21 @@ function App() {
     clearRollTimer()
     rollTimerRef.current = window.setTimeout(() => {
       setIsRollingAnim(false)
-      if (canPlay) {
-        rollTimerRef.current = null
+      if (penaltyPending) {
         setRollingPlayerIndex(null)
-        if (!forcedSumNestExitMove(next)) {
+        beginDoublesPenaltySequence(next)
+        return
+      }
+      if (canPlay) {
+        setRollingPlayerIndex(null)
+        rollTimerRef.current = null
+        if (!forcedBlockadeBreakMove(next) && !forcedNestExitMove(next)) {
           setSelectedPieceIndex(solePlayablePiece(next))
           setPlayableFlashId((n) => n + 1)
         }
         return
       }
+      // Keep rollingPlayerIndex so faces stay visible (not wiped to "?") during pause.
       setRollHandoffLock(true)
       rollTimerRef.current = window.setTimeout(() => {
         rollTimerRef.current = null
@@ -445,7 +553,9 @@ function App() {
         showSpent={isActive && game.phase === 'moving' && !isThisRolling}
         dimPrevious={dimPrevious}
         consecutiveDoubles={isActive ? game.consecutiveDoubles : 0}
+        doublesBadgeFlashId={isActive ? doublesBadgeFlashId : 0}
         isRolling={isThisRolling}
+        holdLastRoll={rollHandoffLock && showingThisRoll}
         allowRoll={!inputLocked}
         onRoll={handleRoll}
       />
@@ -457,66 +567,13 @@ function App() {
   return (
     <div className={playing ? 'app app--playing' : 'app'}>
       <div className="app-toolbar">
-        <button
-          type="button"
-          className="settings-cog-btn"
-          onClick={() => setRulesOpen(true)}
-          aria-label="Game rules"
-        >
-          <svg
-            className="settings-cog-icon"
-            viewBox="0 0 24 24"
-            width="22"
-            height="22"
-            aria-hidden="true"
-          >
-            <path
-              fill="currentColor"
-              d="M11 7h2v2h-2V7Zm0 4h2v6h-2v-6Zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2Zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8Z"
-            />
-          </svg>
-        </button>
-        <button
-          type="button"
-          className="settings-cog-btn"
-          onClick={() => setSettingsOpen(true)}
-          aria-label="Board settings"
-        >
-          <svg
-            className="settings-cog-icon"
-            viewBox="0 0 24 24"
-            width="22"
-            height="22"
-            aria-hidden="true"
-          >
-            <path
-              fill="currentColor"
-              d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.07 7.07 0 0 0-1.63-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.59.24-1.13.55-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.71 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94L2.83 14.52a.5.5 0 0 0-.12.64l1.92 3.32c.14.24.43.34.68.24l2.39-.96c.5.39 1.04.71 1.63.94l.36 2.54c.05.24.26.42.5.42h3.84c.24 0 .45-.18.5-.42l.36-2.54c.59-.24 1.13-.55 1.63-.94l2.39.96c.25.1.54 0 .68-.24l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58ZM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2Z"
-            />
-          </svg>
-        </button>
-        {playing ? (
-          <button
-            type="button"
-            className="settings-cog-btn"
-            onClick={() => setQuitConfirmOpen(true)}
-            aria-label="Quit to setup"
-          >
-            <svg
-              className="settings-cog-icon"
-              viewBox="0 0 24 24"
-              width="22"
-              height="22"
-              aria-hidden="true"
-            >
-              <path
-                fill="currentColor"
-                d="M10.09 15.59 11.5 17l5-5-5-5-1.41 1.41L12.67 11H3v2h9.67l-2.58 2.59ZM19 3H5a2 2 0 0 0-2 2v4h2V5h14v14H5v-4H3v4a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2Z"
-              />
-            </svg>
-          </button>
-        ) : null}
         <FullscreenToggle />
+        <ToolbarMenu
+          canLeave={playing}
+          onInfos={() => setRulesOpen(true)}
+          onSettings={() => setSettingsOpen(true)}
+          onLeave={() => setQuitConfirmOpen(true)}
+        />
       </div>
 
       <h1>Parcheesi</h1>
@@ -550,6 +607,8 @@ function App() {
                 onClearSelection={() => setSelectedPieceIndex(null)}
                 onPieceAnimChange={handlePieceAnimChange}
                 onCaptureBurst={() => playSound('capture')}
+                easyRollActive={easyRollActive}
+                onEasyRoll={handleRoll}
               />
               <div className="board-dice" aria-label="Player dice">
                 {CORNER_SEATS.map((seat) => renderSeatDice(seat))}
@@ -559,10 +618,16 @@ function App() {
                   key={finishBurst.id}
                   color={finishBurst.color}
                   shotCount={finishBurst.shotCount}
-                  onDone={() => setFinishBurst(null)}
+                  onDone={() => {
+                    setFinishBurst(null)
+                    setHoldWinScreen(false)
+                  }}
                 />
               ) : null}
-              {game.phase === 'won' && winnerColor && !finishBurst ? (
+              {game.phase === 'won' &&
+              winnerColor &&
+              !finishBurst &&
+              !holdWinScreen ? (
                 <WinScreen
                   standings={standings}
                   onNewGame={newGame}
@@ -584,6 +649,8 @@ function App() {
           onClose={() => setSettingsOpen(false)}
         />
       ) : null}
+
+      {settings.debugMode ? <ClusterStateDebugMenu /> : null}
 
       {debugDiceOpen ? (
         <DebugDicePicker

@@ -163,6 +163,25 @@ export default function SettingsBox({ settings, onChange, onClose }: Props) {
           </label>
 
           <label className="settings-row">
+            <span className="settings-label">Disabled people</span>
+            <input
+              type="checkbox"
+              checked={settings.easyRoll}
+              onChange={(e) =>
+                onChange({
+                  ...settings,
+                  easyRoll: e.target.checked,
+                })
+              }
+            />
+          </label>
+          {settings.easyRoll ? (
+            <p className="settings-hint">
+              When it is time to roll, tap anywhere on the board.
+            </p>
+          ) : null}
+
+          <label className="settings-row">
             <span className="settings-label">Debug mode</span>
             <input
               type="checkbox"

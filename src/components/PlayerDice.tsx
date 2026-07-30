@@ -1,7 +1,25 @@
+import { useEffect, useState } from 'react'
 import type { PlayerColor } from '../game/constants'
 import type { HomeSeat } from '../game/homeSeats'
-import { isBonusValue } from '../game/rules'
-import { DIE_PIP_LAYOUTS } from './diePips'
+import {
+  CAPTURE_BONUS,
+  FINISH_BONUS,
+  isBonusValue,
+  MAX_CONSECUTIVE_DOUBLES,
+} from '../game/rules'
+import DieFace from './DieFace'
+
+type BonusTone = 'plus10' | 'plus20'
+type DoublesTone = 'green' | 'orange' | 'red'
+type BadgeTone = BonusTone | DoublesTone
+
+type DoublesBadge = { level: 1 | 2 | 3; tone: DoublesTone }
+
+function bonusTone(value: number): BonusTone {
+  if (value === CAPTURE_BONUS) return 'plus20'
+  if (value === FINISH_BONUS) return 'plus10'
+  return 'plus10'
+}
 
 type Props = {
   seat: HomeSeat
@@ -21,8 +39,15 @@ type Props = {
   consecutiveDoubles: number
   /** UI-only tumble after roll click. */
   isRolling: boolean
+  /**
+   * Unplayable-roll pause: keep showing lastRoll instead of roll-prompt "?".
+   * App holds rollingPlayerIndex + rollHandoffLock through the readable beat.
+   */
+  holdLastRoll?: boolean
   /** False while any seat is mid-tumble (blocks next seat from rolling early). */
   allowRoll: boolean
+  /** Bump to pulse the doubles badge (3rd-doubles penalty beat). */
+  doublesBadgeFlashId?: number
   onRoll: () => void
 }
 
@@ -37,7 +62,9 @@ function dieSpent(
     const v = lastRoll[i]
     const idx = rem.indexOf(v)
     if (idx === -1) {
-      return i === faceSlot
+      // Earlier face also spent — keep scanning (both spent + only bonus left).
+      if (i === faceSlot) return true
+      continue
     }
     if (i === faceSlot) return false
     rem.splice(idx, 1)
@@ -45,63 +72,29 @@ function dieSpent(
   return false
 }
 
-function DieFace({
-  face,
-  spent,
-  dimmed,
-  empty,
-  tumbling,
-  locked,
+function ClusterBadge({
+  label,
+  ariaLabel,
+  tone,
+  flash,
 }: {
-  face: number | null
-  spent: boolean
-  dimmed: boolean
-  empty: boolean
-  tumbling?: boolean
-  /** Still unused, but blocked until a pending bonus is spent. */
-  locked?: boolean
+  label: string
+  ariaLabel: string
+  tone: BadgeTone
+  flash?: boolean
 }) {
-  const className = [
-    'die-face',
-    spent ? 'die-face--spent' : '',
-    dimmed ? 'die-face--dimmed' : '',
-    empty ? 'die-face--empty' : '',
-    tumbling ? 'die-face--tumbling' : '',
-    locked ? 'die-face--locked' : '',
-  ]
-    .filter(Boolean)
-    .join(' ')
-
-  if (empty || face === null) {
-    return (
-      <span className={className} aria-label="Die not rolled">
-        <span className="die-face-empty-mark">?</span>
-      </span>
-    )
-  }
-
-  const pips = DIE_PIP_LAYOUTS[face] ?? []
-  const lockNote = locked ? ' (play bonus first)' : ''
   return (
     <span
-      className={className}
-      aria-label={`Die: ${face}${spent ? ' (used)' : ''}${lockNote}`}
+      className={[
+        'cluster-badge',
+        `cluster-badge--${tone}`,
+        flash ? 'cluster-badge--flash' : '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
+      aria-label={ariaLabel}
     >
-      {pips.map((cell) => (
-        <span
-          key={cell}
-          className="die-pip"
-          style={{ gridArea: `p${cell}` }}
-        />
-      ))}
-    </span>
-  )
-}
-
-function BonusFace({ value }: { value: number }) {
-  return (
-    <span className="die-face die-face--bonus" aria-label={`Bonus +${value}`}>
-      <span className="die-bonus-label">+{value}</span>
+      {label}
     </span>
   )
 }
@@ -119,21 +112,90 @@ export default function PlayerDice({
   dimPrevious,
   consecutiveDoubles,
   isRolling,
+  holdLastRoll = false,
   allowRoll,
+  doublesBadgeFlashId = 0,
   onRoll,
 }: Props) {
-  const canRoll =
-    !finished && isActive && phase === 'rolling' && allowRoll && !isRolling
-  const showArrow = canRoll
-  // Roll prompt (arrow): clear prior score → "?". Tumble uses lastRoll + CSS.
+  // Roll-prompt look (faces / badges) vs clickability (arrow / button).
+  const rollPrompt =
+    !finished &&
+    isActive &&
+    phase === 'rolling' &&
+    !isRolling &&
+    !holdLastRoll
+  const canRoll = rollPrompt && allowRoll
+  // Clear prior score → "?" while waiting to roll. Tumble uses lastRoll + CSS.
   const faces: [number | null, number | null] =
-    canRoll || !lastRoll ? [null, null] : lastRoll
+    rollPrompt || !lastRoll ? [null, null] : lastRoll
 
   const bonusValues =
     isActive && phase === 'moving' && !isRolling
       ? remainingDice.filter(isBonusValue)
       : []
-  const bonusPending = bonusValues.length > 0
+
+  /**
+   * Doubles streak badge:
+   * - After 1st doubles → ×1 green
+   * - Next roll prompt → bump level, keep color
+   * - After that roll → green if not doubles, orange (×2) / red (×3) if doubles
+   */
+  const [doublesBadge, setDoublesBadge] = useState<DoublesBadge | null>(null)
+  useEffect(() => {
+    if (!isActive || finished) {
+      setDoublesBadge(null)
+      return
+    }
+
+    if (consecutiveDoubles >= MAX_CONSECUTIVE_DOUBLES) {
+      setDoublesBadge({ level: 3, tone: 'red' })
+      return
+    }
+
+    // Extra-turn prompt: ×(streak+1), keep prior color.
+    if (rollPrompt && consecutiveDoubles >= 1) {
+      const level = (consecutiveDoubles + 1) as 2 | 3
+      const fallbackTone: DoublesTone =
+        consecutiveDoubles >= 2 ? 'orange' : 'green'
+      setDoublesBadge((prev) => ({
+        level,
+        tone: prev?.tone ?? fallbackTone,
+      }))
+      return
+    }
+
+    if (phase !== 'moving' && !isRolling) return
+
+    if (consecutiveDoubles === 1) {
+      setDoublesBadge({ level: 1, tone: 'green' })
+      return
+    }
+    if (consecutiveDoubles === 2) {
+      setDoublesBadge({ level: 2, tone: 'orange' })
+      return
+    }
+    // Streak broken on 2nd/3rd launch — keep level, turn green.
+    if (consecutiveDoubles === 0) {
+      setDoublesBadge((prev) =>
+        prev ? { level: prev.level, tone: 'green' } : null,
+      )
+    }
+  }, [
+    isActive,
+    finished,
+    rollPrompt,
+    consecutiveDoubles,
+    phase,
+    isRolling,
+  ])
+
+  const [badgeFlashing, setBadgeFlashing] = useState(false)
+  useEffect(() => {
+    if (doublesBadgeFlashId === 0) return
+    setBadgeFlashing(true)
+    const t = window.setTimeout(() => setBadgeFlashing(false), 400)
+    return () => window.clearTimeout(t)
+  }, [doublesBadgeFlashId])
 
   const slotClass = [
     'board-dice-slot',
@@ -147,7 +209,7 @@ export default function PlayerDice({
   const arrowClass = [
     'dice-roll-arrow',
     `dice-roll-arrow--${seat}`,
-    showArrow ? 'dice-roll-arrow--visible' : '',
+    canRoll ? 'dice-roll-arrow--visible' : '',
   ]
     .filter(Boolean)
     .join(' ')
@@ -155,7 +217,7 @@ export default function PlayerDice({
   const bubbleClass = [
     'dice-bubble',
     canRoll ? 'dice-bubble--rollable' : '',
-    showArrow ? 'dice-bubble--roll-prompt' : '',
+    rollPrompt ? 'dice-bubble--roll-prompt' : '',
   ]
     .filter(Boolean)
     .join(' ')
@@ -163,12 +225,12 @@ export default function PlayerDice({
   return (
     <div className={slotClass}>
       <div className="player-dice-row">
-        {!finished ? (
+        {/* Keep main in layout when finished so the desk size/position stay fixed. */}
+        <div className="player-dice-main" aria-hidden={finished}>
           <div className="dice-bubble-wrap">
             <svg
               className={arrowClass}
               viewBox="0 0 100 110"
-              preserveAspectRatio="none"
               aria-hidden
             >
               <defs>
@@ -184,13 +246,12 @@ export default function PlayerDice({
                 </linearGradient>
               </defs>
               <path
-                className="dice-roll-arrow__border"
-                d="M50 2 L96 40 H74 V108 H26 V40 H4 Z"
-              />
-              <path
-                className="dice-roll-arrow__fill"
-                d="M50 5 L91 40 H71 V105 H29 V40 H9 Z"
+                d="M50 6 L92 42 H70 V104 H30 V42 H8 Z"
                 fill={`url(#dice-arrow-grad-${seat})`}
+                stroke="var(--arrow-border)"
+                strokeWidth="6"
+                strokeLinejoin="miter"
+                paintOrder="stroke fill"
               />
             </svg>
             <button
@@ -198,6 +259,7 @@ export default function PlayerDice({
               className={bubbleClass}
               onClick={canRoll ? onRoll : undefined}
               disabled={!canRoll}
+              tabIndex={finished ? -1 : undefined}
               aria-label={
                 canRoll
                   ? `Player ${playerNumber}: roll dice`
@@ -213,12 +275,6 @@ export default function PlayerDice({
                     lastRoll !== null &&
                     dieSpent(0, lastRoll, remainingDice)
                   }
-                  locked={
-                    bonusPending &&
-                    showSpent &&
-                    lastRoll !== null &&
-                    !dieSpent(0, lastRoll, remainingDice)
-                  }
                   dimmed={!isRolling && dimPrevious}
                   empty={!isRolling && faces[0] === null}
                   tumbling={isRolling}
@@ -231,23 +287,40 @@ export default function PlayerDice({
                     lastRoll !== null &&
                     dieSpent(1, lastRoll, remainingDice)
                   }
-                  locked={
-                    bonusPending &&
-                    showSpent &&
-                    lastRoll !== null &&
-                    !dieSpent(1, lastRoll, remainingDice)
-                  }
                   dimmed={!isRolling && dimPrevious}
                   empty={!isRolling && faces[1] === null}
                   tumbling={isRolling}
                 />
-                {bonusValues.map((value, i) => (
-                  <BonusFace key={`bonus-${i}-${value}`} value={value} />
-                ))}
               </div>
             </button>
           </div>
-        ) : null}
+
+          <div
+            className="cluster-badges"
+            aria-hidden={bonusValues.length === 0 && doublesBadge === null}
+          >
+            <div className="cluster-badges-top">
+              {bonusValues.map((value, i) => (
+                <ClusterBadge
+                  key={`bonus-${i}-${value}`}
+                  label={`+${value}`}
+                  ariaLabel={`Bonus +${value}`}
+                  tone={bonusTone(value)}
+                />
+              ))}
+            </div>
+            <div className="cluster-badges-bottom">
+              {doublesBadge ? (
+                <ClusterBadge
+                  label={`×${doublesBadge.level}`}
+                  ariaLabel={`${doublesBadge.level} consecutive doubles`}
+                  tone={doublesBadge.tone}
+                  flash={badgeFlashing}
+                />
+              ) : null}
+            </div>
+          </div>
+        </div>
 
         <div className="player-dice-identity">
           <span
@@ -255,12 +328,7 @@ export default function PlayerDice({
             aria-hidden
           />
           <p className="player-dice-name">
-            <span className="player-dice-name-label">
-              Player {playerNumber}
-              {isActive && consecutiveDoubles > 0 ? (
-                <span className="dice-doubles"> · ×{consecutiveDoubles}</span>
-              ) : null}
-            </span>
+            <span className="player-dice-name-label">Player {playerNumber}</span>
           </p>
         </div>
       </div>

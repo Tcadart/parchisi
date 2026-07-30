@@ -84,6 +84,7 @@ function parseBoardSettings(value: unknown): BoardSettings | null {
     animationSpeed,
     debugMode,
     soundEnabled,
+    easyRoll,
   } = value
   if (
     !(caseNumbers === 'normal' || caseNumbers === 'multi') ||
@@ -113,6 +114,7 @@ function parseBoardSettings(value: unknown): BoardSettings | null {
   }
   if (debugMode !== undefined && typeof debugMode !== 'boolean') return null
   if (soundEnabled !== undefined && typeof soundEnabled !== 'boolean') return null
+  if (easyRoll !== undefined && typeof easyRoll !== 'boolean') return null
   return {
     caseNumbers,
     caseNumberShift,
@@ -121,6 +123,7 @@ function parseBoardSettings(value: unknown): BoardSettings | null {
     animationSpeed: animationSpeed ?? ANIMATION_SPEED_DEFAULT,
     debugMode: debugMode ?? false,
     soundEnabled: soundEnabled ?? true,
+    easyRoll: easyRoll ?? true,
   }
 }
 
@@ -223,6 +226,27 @@ function isGameState(value: unknown): value is GameState {
   // Normalize migrated fields onto the object for callers.
   value.endCondition = endCondition
   value.finishOrder = finishOrder
+
+  let blockadeBreakFrozenPieceIndices: number[]
+  if (value.blockadeBreakFrozenPieceIndices === undefined) {
+    blockadeBreakFrozenPieceIndices = []
+  } else if (!Array.isArray(value.blockadeBreakFrozenPieceIndices)) {
+    return false
+  } else {
+    blockadeBreakFrozenPieceIndices = value.blockadeBreakFrozenPieceIndices
+    if (
+      !blockadeBreakFrozenPieceIndices.every(
+        (i) =>
+          typeof i === 'number' &&
+          Number.isInteger(i) &&
+          i >= 0 &&
+          i < PIECES_PER_PLAYER,
+      )
+    ) {
+      return false
+    }
+  }
+  value.blockadeBreakFrozenPieceIndices = blockadeBreakFrozenPieceIndices
 
   return true
 }

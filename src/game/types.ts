@@ -31,6 +31,8 @@ export type GameState = {
   endCondition: EndCondition
   /** Player indexes in the order they finished all pieces (last place appended at end). */
   finishOrder: number[]
+  /** Current-player piece indexes frozen after a forced blockade break this turn. */
+  blockadeBreakFrozenPieceIndices: number[]
 }
 
 /** One legal application of die value(s) to a piece. */

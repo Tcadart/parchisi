@@ -94,11 +94,11 @@ export const NEST_SLOT_LOCAL: { x: number; y: number }[] = [
   { x: VISUAL_THIRD - COIN_INSET, y: VISUAL_THIRD - COIN_INSET },
 ]
 
-/** Seats in turn order for a 2–4 player game (clockwise from se). */
+/** Seats in turn order for a 2–4 player game (clockwise from sw / bottom-left). */
 export function seatsForPlayerCount(count: 2 | 3 | 4): HomeSeat[] {
-  if (count === 2) return ['se', 'nw']
-  if (count === 3) return ['se', 'ne', 'nw']
-  return ['se', 'ne', 'nw', 'sw']
+  if (count === 2) return ['sw', 'ne']
+  if (count === 3) return ['sw', 'se', 'ne']
+  return ['sw', 'se', 'ne', 'nw']
 }
 
 function goalCentroid(seat: HomeSeat, middleShrink: number): { x: number; y: number } {

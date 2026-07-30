@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { DIE_PIP_LAYOUTS } from './diePips'
+import DieFace from './DieFace'
 
 const DIE_FACES = [1, 2, 3, 4, 5, 6] as const
 
@@ -17,21 +17,6 @@ function resolveRoll(
 type Props = {
   onConfirm: (roll: [number, number]) => void
   onCancel: () => void
-}
-
-function PickDieFace({ face }: { face: number }) {
-  const pips = DIE_PIP_LAYOUTS[face] ?? []
-  return (
-    <span className="die-face" aria-hidden="true">
-      {pips.map((cell) => (
-        <span
-          key={cell}
-          className="die-pip"
-          style={{ gridArea: `p${cell}` }}
-        />
-      ))}
-    </span>
-  )
 }
 
 export default function DebugDicePicker({ onConfirm, onCancel }: Props) {
@@ -107,7 +92,7 @@ export default function DebugDicePicker({ onConfirm, onCancel }: Props) {
                     aria-label={`Die ${slot + 1}: ${face}`}
                     onClick={() => pick(slot, face)}
                   >
-                    <PickDieFace face={face} />
+                    <DieFace face={face} aria-hidden />
                   </button>
                 )
               })}

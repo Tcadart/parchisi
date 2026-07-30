@@ -19,7 +19,7 @@
           "items": [
             "Roll two six-sided dice each turn.",
             "Leave the nest with a 5 on one die, or with both dice when they sum to 5 (1+4 or 2+3).",
-            "A single 5 is optional (you may move with it instead). A sum-to-5 automatically enters a piece when your start has room.",
+            "A nest exit is required whenever a piece can leave (start not blocked by two of your pieces). Otherwise that 5 may be used to move on the board.",
             "Each die is used separately (except a sum-to-5 nest exit, which spends both); you must spend every die that has a legal move."
           ]
         },
@@ -54,14 +54,18 @@
           "heading": "Blockades",
           "items": [
             "Two pieces of the same color on one square form a blockade.",
-            "No piece may pass or land on a blockade."
+            "No piece may pass or land on a blockade.",
+            "On doubles, if you have a blockade you must break one when possible (before using a 5 to leave the nest)."
           ]
         },
         {
           "heading": "Doubles",
           "items": [
             "Rolling doubles grants an extra turn after you finish moving.",
-            "Three consecutive doubles: one of your pieces on the main track is sent back to the nest, and your turn ends."
+            "While you have a blockade, each die must break a blockade if a break is legal; if only one blockade remains, one piece is moved automatically. The other die is yours to spend (including that same piece) unless a mandatory nest exit or another forced break applies. Partners left on the broken square cannot move again for the rest of this turn.",
+            "If no break is legal, the force is waived.",
+            "A streak badge (×1 / ×2 / ×3) marks consecutive doubles; colors step green → orange → red.",
+            "Three consecutive doubles: your most advanced piece on the main track is sent back to the nest (pieces in the home corridor are safe), and your turn ends."
           ]
         },
         {
@@ -92,7 +96,7 @@
           "items": [
             "Roll two six-sided dice each turn.",
             "Leave the nest with a 5 on one die, or with both dice when they sum to 5 (1+4 or 2+3).",
-            "A single 5 is optional (you may move with it instead). A sum-to-5 automatically enters a piece when your start has room.",
+            "A nest exit is required whenever a piece can leave (start not blocked by two of your pieces). Otherwise that 5 may be used to move on the board.",
             "Each die is used separately (except a sum-to-5 nest exit, which spends both); you must spend every die that has a legal move."
           ]
         },
@@ -127,14 +131,18 @@
           "heading": "Blockades",
           "items": [
             "Two pieces of the same color on one square form a blockade.",
-            "No piece may pass or land on a blockade."
+            "No piece may pass or land on a blockade.",
+            "On doubles, if you have a blockade you must break one when possible (before using a 5 to leave the nest)."
           ]
         },
         {
           "heading": "Doubles",
           "items": [
             "Rolling doubles grants an extra turn after you finish moving.",
-            "Three consecutive doubles: one of your pieces on the main track is sent back to the nest, and your turn ends."
+            "While you have a blockade, each die must break a blockade if a break is legal; if only one blockade remains, one piece is moved automatically. The other die is yours to spend (including that same piece) unless a mandatory nest exit or another forced break applies. Partners left on the broken square cannot move again for the rest of this turn.",
+            "If no break is legal, the force is waived.",
+            "A streak badge (×1 / ×2 / ×3) marks consecutive doubles; colors step green → orange → red.",
+            "Three consecutive doubles: your most advanced piece on the main track is sent back to the nest (pieces in the home corridor are safe), and your turn ends."
           ]
         },
         {

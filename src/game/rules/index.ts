@@ -11,8 +11,12 @@ export {
   NEST_EXIT_VALUE,
   PIECES_PER_PLAYER,
   EXIT_SQUARES,
-  forcedSumNestExitMove,
+  applyDoublesPenalty,
+  forcedBlockadeBreakMove,
+  forcedNestExitMove,
+  hasForcedBlockadeBreak,
   isBonusValue,
+  isDoublesPenaltyPending,
   pathCells,
 } from './regular'
 

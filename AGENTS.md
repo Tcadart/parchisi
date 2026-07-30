@@ -23,7 +23,7 @@ npm run preview  # preview production build (all interfaces)
 | Types | `src/game/types.ts` | `GameState`, `PiecePos`, phases |
 | Dice RNG | `src/game/dice.ts` | Two d6 + doubles helper |
 | Board SVG/UI | `src/components/Board.tsx` | Render track/homes/pieces; clickable pieces |
-| Dice UI | `src/components/PlayerDice.tsx` | Roll, die display, bonus faces |
+| Dice UI / streak & bonus badges | `src/components/PlayerDice.tsx` | Roll, die display, bonus faces |
 | Setup / win | `src/components/SetupScreen.tsx`, `WinScreen.tsx` | Player count; winner overlay |
 | Player-facing rules copy | `public/rules.json` | Classic (and spanish docs); must match engine for classic |
 | Styles | `src/index.css` | Global theme / layout |
@@ -32,7 +32,7 @@ Keep game logic in `src/game/*`. Components should stay presentational + event h
 
 ## Settled house rules (do not “fix” unless asked)
 
-- **Two dice** per roll; nest exit requires **5** (`NEST_EXIT_VALUE`) on one die, or both dice summing to 5. Sum-to-5 auto-enters when possible; a single 5 is optional.
+- **Two dice** per roll; nest exit requires **5** (`NEST_EXIT_VALUE`) on one die, or both dice summing to 5. Any usable nest exit is mandatory when a nest piece can enter and start is not own-blockaded; otherwise that 5 may move on the board.
 - Main track **68** cells. Code is **0-based**; UI labels are **1–68**.
 - Color starts (display): Yellow **5**, Blue **22**, Red **39**, Green **56**.
 - Safe circles (display): **12, 17, 29, 34, 46, 51, 63, 68** (plus colored starts).
@@ -41,7 +41,8 @@ Keep game logic in `src/game/*`. Components should stay presentational + event h
 - Safe squares = colored starts + gray circles; no capture on safe, **except** nest exit onto your start may capture a single opponent there.
 - Two same-color pieces on a square = **blockade** (cannot pass/land). Track only.
 - Capture on non-safe track → opponent to nest + **+20** bonus move (`CAPTURE_BONUS`). Finish a piece → **+10** (`FINISH_BONUS`). Pending bonuses must be spent before rolled dice; unplayable bonuses are discarded.
-- Doubles → extra turn; **3 consecutive doubles** → penalty (`MAX_CONSECUTIVE_DOUBLES`): first track piece to nest, turn ends.
+- Doubles → extra turn; while you have an own blockade, each die must break a blockade if possible (outranks nest exit; waive if unplayable). Single blockade → auto-move one piece; the other die is free (broken piece may move again) unless a mandatory nest exit or another forced break applies; partners left on the square are frozen for the rest of this moving phase. **3 consecutive doubles** → penalty (`MAX_CONSECUTIVE_DOUBLES`): most advanced main-track piece to nest (home corridor exempt), turn ends.
+- **Doubles streak badges** (dice cluster, [`PlayerDice.tsx`](src/components/PlayerDice.tsx)): after 1st doubles → **×1 green**; on each extra-turn roll prompt bump ×N and **keep color**; after that roll → green if not doubles, **orange** at ×2 / **red** at ×3 if doubles. On 3rd doubles: engine leaves `isDoublesPenaltyPending` (App flashes red badge, then `applyDoublesPenalty` → nest). Bonus badges: **+10** blue, **+20** green.
 - Exact count to finish; all 4 pieces finished = win.
 - Home corridor: own pieces may share / pass cells (no home blockades). Capture sends opponent to yard (track only).
 

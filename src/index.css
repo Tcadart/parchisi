@@ -69,16 +69,61 @@ body {
 .app--playing {
   justify-content: stretch;
   gap: 0.35rem;
-  /* Clear fixed toolbar (2.5rem buttons + 0.5rem offset) */
+  /*
+   * Center board+desks in the safe-area box while clearing the fixed toolbar.
+   * Top: notch/camera + toolbar. Bottom mirrors the toolbar band so
+   * padTop - padBottom === safeTop - safeBottom (optical center).
+   */
   padding:
-    max(3.25rem, calc(var(--safe-top) + 2.75rem))
+    max(3.5rem, calc(var(--safe-top) + 3rem))
     max(0.35rem, var(--safe-right))
-    max(0.35rem, var(--safe-bottom))
+    max(3.5rem, calc(var(--safe-bottom) + 3rem))
     max(0.35rem, var(--safe-left));
 }
 
 .app--playing h1 {
   display: none;
+}
+
+/* Shorter desks free cqh so the square board can grow wider */
+html:fullscreen .board-middle,
+html:-webkit-full-screen .board-middle {
+  --desk-gap: 0.25rem;
+  --desk-side-gap: 0.15rem;
+  --desk-height: 4.5rem;
+  --desk-pad-inline: 0.35rem;
+  --desk-pad-block: 0.3rem;
+  --desk-name-space: 1.15rem;
+}
+
+html:fullscreen .board-dice-slot,
+html:-webkit-full-screen .board-dice-slot {
+  --cluster-badge-w: 1.45rem;
+  --cluster-main-gap: 0.2rem;
+  --die-face-size: 2rem;
+  --die-faces-gap: 0.3rem;
+  --die-pip-size: 0.35rem;
+}
+
+html:fullscreen .player-dice-identity,
+html:-webkit-full-screen .player-dice-identity {
+  --player-avatar-size: 2.4rem;
+}
+
+html:fullscreen .dice-bubble,
+html:-webkit-full-screen .dice-bubble {
+  padding: 0.28rem 0.32rem;
+  border-radius: 0.55rem;
+}
+
+html:fullscreen .player-dice-name,
+html:-webkit-full-screen .player-dice-name {
+  font-size: 0.85rem;
+}
+
+html:fullscreen .player-avatar,
+html:-webkit-full-screen .player-avatar {
+  border-width: 2px;
 }
 
 h1 {
@@ -91,15 +136,59 @@ h1 {
 }
 
 .board-middle {
+  /* Shared with .board-dice-slot so gutter matches fixed desk height */
+  --desk-gap: 0.5rem;
+  /* Clearance between NW/NE (or SW/SE) when both desks hit max-width */
+  --desk-side-gap: 0.2rem;
+  --desk-height: 6rem;
+  --desk-pad-inline: 0.5rem;
+  --desk-pad-block: 0.45rem;
+  --desk-name-space: 1.45rem;
   flex: 1 1 0;
   min-height: 0;
   min-width: 0;
   width: 100%;
-  /* Room for dice chrome stuck to board top/bottom edges */
-  padding-block: 5.25rem;
+  padding-block: calc(var(--desk-height) + var(--desk-gap));
   container-type: size;
   display: grid;
   place-items: center;
+}
+
+@media (max-width: 30rem) {
+  .board-middle {
+    --desk-gap: 0.3rem;
+    --desk-side-gap: 0.1rem;
+    --desk-height: 5.7rem;
+    --desk-pad-inline: 0.4rem;
+    --desk-pad-block: 0.35rem;
+    --desk-name-space: 1.35rem;
+  }
+
+  /* Phone-wide: keep desks near desktop scale (board still has spare gutter) */
+  .board-dice-slot {
+    --cluster-badge-w: 1.55rem;
+    --cluster-main-gap: 0.22rem;
+    --die-face-size: 2.15rem;
+    --die-faces-gap: 0.35rem;
+    --die-pip-size: 0.38rem;
+  }
+
+  .player-dice-identity {
+    --player-avatar-size: 2.7rem;
+  }
+
+  .dice-bubble {
+    padding: 0.32rem 0.38rem;
+    border-radius: 0.65rem;
+  }
+
+  .player-dice-name {
+    font-size: 0.9rem;
+  }
+
+  .player-avatar {
+    border-width: 2px;
+  }
 }
 
 .board-frame {
@@ -108,6 +197,9 @@ h1 {
   max-width: 100%;
   max-height: 100%;
   position: relative;
+  /* Query board width so mobile deck chrome can compact without overlapping */
+  container-type: inline-size;
+  container-name: board;
   /* box-shadow avoids filtering the animated SVG subtree each frame */
   box-shadow: 0 12px 40px rgb(0 0 0 / 35%);
 }
@@ -134,6 +226,10 @@ h1 {
   height: 100%;
 }
 
+.board-surface--rollable .board-svg {
+  cursor: pointer;
+}
+
 .app-toolbar {
   position: fixed;
   top: max(0.5rem, var(--safe-top));
@@ -142,6 +238,54 @@ h1 {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+}
+
+.toolbar-menu {
+  position: relative;
+}
+
+.toolbar-menu-panel {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  right: 0;
+  min-width: 9rem;
+  padding: 0.3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--bg) 55%, #0a120a);
+  border: 1px solid color-mix(in srgb, var(--ink) 40%, transparent);
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 35%);
+}
+
+.toolbar-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  margin: 0;
+  padding: 0.55rem 0.75rem;
+  text-align: left;
+  font: inherit;
+  font-size: 0.95rem;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.toolbar-menu-icon {
+  flex-shrink: 0;
+  display: block;
+}
+
+.toolbar-menu-item:hover,
+.toolbar-menu-item:focus-visible {
+  background: color-mix(in srgb, var(--bg) 35%, #1a2e1a);
+  outline: none;
 }
 
 .settings-cog-btn {
@@ -375,9 +519,81 @@ h1 {
   opacity: 0.75;
 }
 
+.cluster-state-debug {
+  --dice-bubble: #5a3428;
+  --die-face-from: #fffcf7;
+  --die-face-to: #e6e2da;
+  --die-pip: #2a2a2a;
+  --die-halo: rgb(255 255 255 / 45%);
+  position: fixed;
+  top: max(0.75rem, var(--safe-top));
+  left: max(0.75rem, var(--safe-left));
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.65rem;
+  padding: 0.55rem 0.65rem;
+  max-width: min(92vw, 22rem);
+  border-radius: 8px;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--bg) 55%, #0a120a);
+  border: 1px solid color-mix(in srgb, var(--ink) 40%, transparent);
+  box-shadow: 0 2px 12px rgb(0 0 0 / 35%);
+  pointer-events: auto;
+}
+
+.cluster-state-debug-label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.cluster-state-debug-select {
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 500;
+  max-width: 100%;
+  padding: 0.25rem 0.35rem;
+  border-radius: 4px;
+  border: 1px solid color-mix(in srgb, var(--ink) 40%, transparent);
+  background: color-mix(in srgb, var(--bg) 35%, #1a2e1a);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.cluster-state-debug-preview {
+  position: relative;
+  min-height: 4rem;
+  min-width: 10rem;
+}
+
+.cluster-state-debug-preview .board-dice-slot {
+  --desk-gap: 0.35rem;
+  --desk-side-gap: 0.2rem;
+  --desk-height: 6rem;
+  --desk-pad-inline: 0.5rem;
+  --desk-pad-block: 0.45rem;
+  --desk-name-space: 1.45rem;
+  position: relative;
+  top: auto;
+  right: auto;
+  bottom: auto;
+  left: auto;
+  width: 12.5rem;
+  max-width: none;
+}
+
 .debug-dice-dialog {
-  --die-face: #f4f0e8;
-  --die-pip: #1a1a1a;
+  --die-face-from: #fffcf7;
+  --die-face-to: #e6e2da;
+  --die-pip: #2a2a2a;
+  --die-halo: rgb(255 255 255 / 45%);
+  --die-face-size: 2.15rem;
+  --die-pip-size: 0.32rem;
   width: min(96vw, 400px);
 }
 
@@ -423,14 +639,7 @@ h1 {
 }
 
 .debug-die-pick .die-face {
-  width: 2.15rem;
-  height: 2.15rem;
   --pip-gap: 0.12rem;
-}
-
-.debug-die-pick .die-pip {
-  width: 0.32rem;
-  height: 0.32rem;
 }
 
 .play-area {
@@ -556,8 +765,10 @@ h1 {
 
 .board-dice {
   --dice-bubble: #5a3428;
-  --die-face: #f4f0e8;
-  --die-pip: #1a1a1a;
+  --die-face-from: #fffcf7;
+  --die-face-to: #e6e2da;
+  --die-pip: #2a2a2a;
+  --die-halo: rgb(255 255 255 / 45%);
   position: absolute;
   inset: 0;
   z-index: 1;
@@ -565,6 +776,11 @@ h1 {
 }
 
 .board-dice-slot {
+  --cluster-badge-w: 1.8rem;
+  --cluster-main-gap: 0.35rem;
+  --die-face-size: 2.4rem;
+  --die-faces-gap: 0.45rem;
+  --die-pip-size: 0.42rem;
   pointer-events: auto;
   position: absolute;
   display: flex;
@@ -572,49 +788,42 @@ h1 {
   align-items: stretch;
   gap: 0;
   padding: 0;
-  max-width: 18rem;
+  /* Hug content; soft cap leaves a small gap between same-side desks */
+  width: max-content;
+  max-width: calc(50% - var(--desk-side-gap) / 2);
+  height: var(--desk-height);
   min-width: 0;
-  transition:
-    top 0.45s ease,
-    right 0.45s ease,
-    bottom 0.45s ease,
-    left 0.45s ease,
-    transform 0.45s ease;
+  box-sizing: border-box;
 }
 
-/* Flush to board corners — above/below nest edges */
+/* Anchor desk edge to board edge (independent of desk content) */
 .board-dice-slot--nw {
-  top: 0;
-  left: 0.2%;
-  transform: translateY(calc(-100% - 0.2rem));
+  bottom: calc(100% + var(--desk-gap));
+  left: 0;
 }
 
 .board-dice-slot--ne {
-  top: 0;
-  right: 0.2%;
-  transform: translateY(calc(-100% - 0.2rem));
+  bottom: calc(100% + var(--desk-gap));
+  right: 0;
 }
 
 .board-dice-slot--sw {
-  bottom: 0;
-  left: 0.2%;
-  transform: translateY(calc(100% + 0.2rem));
+  top: calc(100% + var(--desk-gap));
+  left: 0;
 }
 
 .board-dice-slot--se {
-  bottom: 0;
-  right: 0.2%;
-  transform: translateY(calc(100% + 0.2rem));
+  top: calc(100% + var(--desk-gap));
+  right: 0;
 }
 
-/* Finished: dice gone — stay outside the board; avatar occupies the old dice spot. */
+/* Finished: dice stay in layout but hidden — outer box size unchanged */
 .board-dice-slot--finished {
-  max-width: none;
   pointer-events: none;
 }
 
-.board-dice-slot--finished .player-dice-row {
-  align-items: center;
+.board-dice-slot--finished .player-dice-main {
+  visibility: hidden;
 }
 
 .board-dice-slot--finished .player-avatar {
@@ -638,19 +847,61 @@ h1 {
 }
 
 .player-dice-row {
+  position: relative;
   display: flex;
-  align-items: flex-start;
-  gap: 0.6rem;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--cluster-main-gap);
+  width: max-content;
+  max-width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  padding: var(--desk-pad-block) var(--desk-pad-inline);
+  border-radius: 0.85rem;
+  border: none;
+  background: rgb(0 0 0 / 28%);
 }
 
-/* Top seats: name above avatar — pin dice to avatar, not the label */
+/* Top seats: room for name along the top edge */
 .board-dice-slot--nw .player-dice-row,
 .board-dice-slot--ne .player-dice-row {
+  padding-top: calc(var(--desk-pad-block) + var(--desk-name-space));
+}
+
+.board-dice-slot--sw .player-dice-row,
+.board-dice-slot--se .player-dice-row {
+  padding-bottom: calc(var(--desk-pad-block) + var(--desk-name-space));
+}
+
+/* West: pack HUD to the left edge */
+.board-dice-slot--nw,
+.board-dice-slot--sw {
+  align-items: flex-start;
+}
+
+/* East: pack HUD to the right edge; avatar then dice (toward board center) */
+.board-dice-slot--ne,
+.board-dice-slot--se {
   align-items: flex-end;
 }
 
 .board-dice-slot--ne .player-dice-row,
 .board-dice-slot--se .player-dice-row {
+  flex-direction: row-reverse;
+}
+
+/* Dice + reserved badge column */
+.player-dice-main {
+  display: flex;
+  align-items: stretch;
+  gap: var(--cluster-main-gap);
+  flex-shrink: 0;
+  min-width: 0;
+}
+
+.board-dice-slot--ne .player-dice-main,
+.board-dice-slot--se .player-dice-main {
   flex-direction: row-reverse;
 }
 
@@ -660,9 +911,10 @@ h1 {
 }
 
 .dice-roll-arrow {
-  /* Block arrow (head + shaft), overlaid on the board nest toward the dice. */
+  /* Block arrow (head + shaft), overlaid on the board nest toward the dice.
+     Aspect matches viewBox 100×110 so stroke borders stay even. */
   --arrow-w: 4rem;
-  --arrow-h: 3.85rem;
+  --arrow-h: 4.4rem;
   --arrow-border: #163d22;
   --arrow-grad-top: #7ae08f;
   --arrow-grad-bottom: #2fa84e;
@@ -678,10 +930,6 @@ h1 {
   z-index: 2;
   transition: opacity 0.12s ease;
   filter: drop-shadow(0 1px 1px rgb(0 0 0 / 35%));
-}
-
-.dice-roll-arrow__border {
-  fill: var(--arrow-border);
 }
 
 /* Top seats: arrow below dice (over the board), pointing up at the bubble */
@@ -740,10 +988,10 @@ h1 {
   display: flex;
   align-items: center;
   margin: 0;
-  padding: 0.45rem 0.55rem;
+  padding: 0.35rem 0.45rem;
   background: var(--dice-bubble);
   border: none;
-  border-radius: 0.7rem;
+  border-radius: 0.6rem;
   flex-shrink: 0;
   font: inherit;
   color: inherit;
@@ -790,26 +1038,106 @@ h1 {
 }
 
 .player-dice-identity {
+  --player-avatar-size: 3.1rem;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.2rem;
-  min-width: 4.1rem;
-}
-
-/* Top seats: label above avatar; bottom keeps avatar then name */
-.board-dice-slot--nw .player-dice-identity,
-.board-dice-slot--ne .player-dice-identity {
-  flex-direction: column-reverse;
+  gap: 0;
+  width: var(--player-avatar-size);
+  min-width: var(--player-avatar-size);
+  flex-shrink: 0;
 }
 
 .player-avatar {
   display: block;
-  width: 3rem;
-  height: 3rem;
+  width: var(--player-avatar-size);
+  height: var(--player-avatar-size);
   border-radius: 50%;
   border: 3px solid color-mix(in srgb, var(--ink) 50%, transparent);
   flex-shrink: 0;
+}
+
+.cluster-badges {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  width: var(--cluster-badge-w);
+  flex: 0 0 var(--cluster-badge-w);
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.cluster-badges-top,
+.cluster-badges-bottom {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  min-height: 1.15rem;
+}
+
+.cluster-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.55rem;
+  padding: 0.1rem 0.22rem;
+  border-radius: 0.3rem;
+  border: 1px solid var(--badge-border, #000);
+  background: var(--badge-bg, color-mix(in srgb, #1a1a1a 70%, transparent));
+  font-size: 0.7rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: #fff;
+  white-space: nowrap;
+}
+
+.cluster-badge--green {
+  --badge-bg: #27ae60;
+  --badge-border: #1e8a4c;
+}
+
+.cluster-badge--orange {
+  --badge-bg: #e67e22;
+  --badge-border: #c86a1a;
+}
+
+.cluster-badge--red {
+  --badge-bg: #e74c3c;
+  --badge-border: #c0392b;
+}
+
+.cluster-badge--plus10 {
+  --badge-bg: #2980b9;
+  --badge-border: #1f6a9a;
+}
+
+.cluster-badge--plus20 {
+  --badge-bg: #27ae60;
+  --badge-border: #1e8a4c;
+}
+
+.cluster-badge--flash {
+  animation: cluster-badge-flash 0.4s ease-out;
+}
+
+@keyframes cluster-badge-flash {
+  0% {
+    opacity: 0.35;
+    transform: scale(0.85);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.4);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 .player-avatar--red {
@@ -833,29 +1161,36 @@ h1 {
 }
 
 .player-dice-name {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 1;
   margin: 0;
   font-size: 1rem;
   font-weight: 600;
   line-height: 1.15;
   text-align: center;
   white-space: nowrap;
+  width: max-content;
+  pointer-events: none;
+}
+
+/* Top seats: name along the top edge of the deck */
+.board-dice-slot--nw .player-dice-name,
+.board-dice-slot--ne .player-dice-name {
+  top: var(--desk-pad-block);
+  bottom: auto;
+}
+
+/* Bottom seats: name along the bottom edge of the deck */
+.board-dice-slot--sw .player-dice-name,
+.board-dice-slot--se .player-dice-name {
+  bottom: var(--desk-pad-block);
+  top: auto;
 }
 
 .player-dice-name-label {
-  position: relative;
   display: inline-block;
-}
-
-.dice-doubles {
-  position: absolute;
-  left: 100%;
-  top: 50%;
-  transform: translateY(-50%);
-  font-weight: 400;
-  font-size: 0.85rem;
-  opacity: 0.85;
-  white-space: nowrap;
-  pointer-events: none;
 }
 
 .turn-swatch,
@@ -890,11 +1225,14 @@ h1 {
 
 .dice-faces {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--die-faces-gap, 0.5rem);
+  width: calc(2 * var(--die-face-size, 2.3rem) + var(--die-faces-gap, 0.5rem));
+  flex-shrink: 0;
 }
 
 .die-face {
   --pip-gap: 0.15rem;
+  position: relative;
   display: grid;
   grid-template-areas:
     'p1 p2 p3'
@@ -903,68 +1241,75 @@ h1 {
   grid-template-columns: repeat(3, 1fr);
   grid-template-rows: repeat(3, 1fr);
   place-items: center;
-  width: 2.3rem;
-  height: 2.3rem;
+  width: var(--die-face-size, 2.3rem);
+  height: var(--die-face-size, 2.3rem);
   padding: var(--pip-gap);
-  background: var(--die-face);
+  background:
+    radial-gradient(
+      circle at 36% 30%,
+      var(--die-halo, rgb(255 255 255 / 45%)) 0%,
+      transparent 58%
+    ),
+    linear-gradient(
+      150deg,
+      var(--die-face-from, #fffcf7) 0%,
+      var(--die-face-to, #e6e2da) 100%
+    );
+  border: 1px solid color-mix(in srgb, #1a1a1a 18%, transparent);
   border-radius: 0.45rem;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 35%);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 22%);
 }
 
 .die-pip {
-  width: 0.42rem;
-  height: 0.42rem;
+  width: var(--die-pip-size, 0.42rem);
+  height: var(--die-pip-size, 0.42rem);
   border-radius: 50%;
-  background: var(--die-pip);
+  background: var(--die-pip, #2a2a2a);
 }
 
 .die-face-empty-mark {
   grid-area: p5;
   font-size: 1.25rem;
   font-weight: 700;
-  color: #666;
+  color: #6a6864;
 }
 
+/* Solid mute — avoid translucent bleed over the brown bubble */
 .die-face--spent {
-  opacity: 0.35;
-}
-
-.die-face--dimmed {
-  background: #9a9590;
+  --die-face-from: #b5aea6;
+  --die-face-to: #968f87;
+  --die-halo: rgb(255 255 255 / 12%);
+  border-color: color-mix(in srgb, #1a1a1a 12%, transparent);
   box-shadow: none;
 }
 
+.die-face--spent .die-pip {
+  background: #5a5550;
+  opacity: 0.65;
+}
+
+.die-face--dimmed {
+  --die-face-from: #c9c5be;
+  --die-face-to: #a39e96;
+  --die-halo: rgb(255 255 255 / 20%);
+  box-shadow: none;
+  border-color: color-mix(in srgb, #1a1a1a 14%, transparent);
+}
+
 .die-face--dimmed .die-pip {
-  background: #5c5854;
+  background: #6a6662;
 }
 
 .die-face--empty {
-  opacity: 0.55;
+  --die-face-from: #efebe4;
+  --die-face-to: #d8d3cb;
+  --die-halo: rgb(255 255 255 / 30%);
+  opacity: 0.85;
 }
 
 .die-face--tumbling {
   animation: die-tumble 0.3s cubic-bezier(0.33, 0.1, 0.25, 1) both;
   will-change: transform;
-}
-
-.die-face--locked {
-  opacity: 0.45;
-}
-
-.die-face--bonus {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: color-mix(in srgb, var(--accent) 35%, var(--die-face));
-  box-shadow: 0 1px 3px rgb(0 0 0 / 35%);
-}
-
-.die-bonus-label {
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  color: var(--die-pip);
-  line-height: 1;
 }
 
 @keyframes die-tumble {
@@ -999,13 +1344,18 @@ h1 {
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
-  gap: 0.3rem;
-  padding: 0.35rem;
+  gap: 0.4rem;
+  padding: 0.45rem;
   pointer-events: auto;
   background: var(--popover-bg);
   border: 1px solid var(--popover-border);
   border-radius: 6px;
-  box-shadow: 0 4px 14px rgb(0 0 0 / 40%);
+  /* Soft fade to transparent — same feel as piece SVG glow */
+  filter:
+    drop-shadow(0 0 2px var(--piece-playable))
+    drop-shadow(0 0 5px var(--piece-playable))
+    drop-shadow(0 0 12px color-mix(in srgb, var(--piece-playable) 70%, transparent))
+    drop-shadow(0 3px 8px rgb(0 0 0 / 40%));
 }
 
 .piece-die-popover[data-side="top"] {
@@ -1109,11 +1459,11 @@ h1 {
 
 .die-picker-btn {
   font: inherit;
-  font-size: 1rem;
+  font-size: 1.25rem;
   font-weight: 700;
-  min-width: 2.25rem;
-  height: 2.25rem;
-  padding: 0 0.5rem;
+  min-width: 3rem;
+  height: 3rem;
+  padding: 0 0.65rem;
   color: #1a1a1a;
   background: #f5f0e6;
   border: 1px solid color-mix(in srgb, #1a1a1a 40%, transparent);
@@ -1123,27 +1473,6 @@ h1 {
 
 .die-picker-btn:hover {
   background: #fff;
-}
-
-.die-picker-cancel {
-  display: grid;
-  place-items: center;
-  font: inherit;
-  font-size: 1.35rem;
-  font-weight: 700;
-  line-height: 1;
-  width: 2.25rem;
-  height: 2.25rem;
-  padding: 0;
-  color: var(--ink);
-  background: transparent;
-  border: 1px solid color-mix(in srgb, var(--ink) 40%, transparent);
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-.die-picker-cancel:hover {
-  background: color-mix(in srgb, var(--ink) 12%, transparent);
 }
 
 .win-screen {
@@ -1401,20 +1730,87 @@ h1 {
   pointer-events: none;
 }
 
+/* Narrow board: mildly compact chrome; half-width desks still fit with side gap */
+@container board (max-width: 28rem) {
+  .board-dice-slot {
+    --cluster-badge-w: 1.55rem;
+    --cluster-main-gap: 0.22rem;
+    --die-face-size: 2.15rem;
+    --die-faces-gap: 0.35rem;
+    --die-pip-size: 0.38rem;
+  }
+
+  .player-dice-row {
+    border-radius: 0.8rem;
+  }
+
+  .dice-bubble {
+    padding: 0.32rem 0.38rem;
+    border-radius: 0.65rem;
+  }
+
+  .dice-bubble::after {
+    right: -0.45rem;
+    border-width: 0.4rem 0 0.4rem 0.45rem;
+  }
+
+  .board-dice-slot--ne .dice-bubble::after,
+  .board-dice-slot--se .dice-bubble::after {
+    left: -0.45rem;
+    border-width: 0.4rem 0.45rem 0.4rem 0;
+  }
+
+  .player-dice-identity {
+    --player-avatar-size: 2.7rem;
+  }
+
+  .player-avatar {
+    border-width: 2px;
+  }
+
+  .player-dice-name {
+    font-size: 0.9rem;
+  }
+
+  .cluster-badge {
+    min-width: 1.3rem;
+    padding: 0.08rem 0.18rem;
+    font-size: 0.65rem;
+  }
+
+  .cluster-badges-top,
+  .cluster-badges-bottom {
+    min-height: 1rem;
+    gap: 0.12rem;
+  }
+
+  .die-face {
+    --pip-gap: 0.12rem;
+    border-radius: 0.5rem;
+  }
+
+  .die-face-empty-mark {
+    font-size: 1.05rem;
+  }
+
+  .dice-roll-arrow {
+    --arrow-w: 3.4rem;
+    --arrow-h: 3.7rem;
+    --arrow-board-inset: 0.45rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .die-face--tumbling,
   .dice-roll-arrow--visible,
   .piece--flash .piece-highlight,
+  .cluster-badge--flash,
   .capture-burst__flash,
   .capture-burst__ring,
   .capture-burst__spark,
   .finish-fireworks__flash,
   .finish-fireworks__spark {
     animation: none !important;
-  }
-
-  .board-dice-slot {
-    transition: none;
   }
 
   .piece--moving {

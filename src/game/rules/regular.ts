@@ -67,6 +67,7 @@ function createInitialState(
     winner: null,
     endCondition,
     finishOrder: [],
+    blockadeBreakFrozenPieceIndices: [],
   }
 }
 
@@ -113,6 +114,51 @@ function isBlockadeAt(state: GameState, pos: PiecePos): boolean {
   if (here.length < 2) return false
   const first = here[0].playerIndex
   return here.every((o) => o.playerIndex === first) && here.length >= 2
+}
+
+/**
+ * Own track blockades for `currentPlayer`: distinct track indices and the
+ * piece indexes sitting on those squares.
+ */
+function ownBlockades(state: GameState): {
+  trackIndices: number[]
+  pieceIndices: Set<number>
+} {
+  const playerIndex = state.currentPlayer
+  const pieces = state.pieces[playerIndex]
+  const byTrack = new Map<number, number[]>()
+
+  for (let i = 0; i < pieces.length; i++) {
+    const pos = pieces[i]
+    if (pos.kind !== 'track') continue
+    const list = byTrack.get(pos.index) ?? []
+    list.push(i)
+    byTrack.set(pos.index, list)
+  }
+
+  const trackIndices: number[] = []
+  const pieceIndices = new Set<number>()
+  for (const [trackIndex, idxs] of byTrack) {
+    if (idxs.length < 2) continue
+    trackIndices.push(trackIndex)
+    for (const i of idxs) pieceIndices.add(i)
+  }
+  return { trackIndices, pieceIndices }
+}
+
+/**
+ * Doubles + own blockade: only moves that move a blockade piece are legal.
+ * Empty when not doubles, bonuses pending, no blockade, or no break is playable
+ * (caller then waives and falls through to nest exit / free moves).
+ */
+function listForcedBlockadeBreakMoves(state: GameState): LegalMove[] {
+  if (!state.lastRoll || !isDoubles(state.lastRoll)) return []
+  if (state.remainingDice.some(isBonusValue)) return []
+  const { pieceIndices } = ownBlockades(state)
+  if (pieceIndices.size === 0) return []
+  return listMovesForValues(state, () => true).filter((m) =>
+    pieceIndices.has(m.pieceIndex),
+  )
 }
 
 /**
@@ -288,6 +334,28 @@ function movesForPieceValue(
   }
 }
 
+function isPieceFrozen(state: GameState, pieceIndex: number): boolean {
+  return state.blockadeBreakFrozenPieceIndices.includes(pieceIndex)
+}
+
+/** Other own pieces sharing the moving piece's track cell (blockade partners). */
+function partnerPieceIndicesOnSameTrack(
+  state: GameState,
+  playerIndex: number,
+  pieceIndex: number,
+): number[] {
+  const pos = state.pieces[playerIndex][pieceIndex]
+  if (pos.kind !== 'track') return []
+  const partners: number[] = []
+  const pieces = state.pieces[playerIndex]
+  for (let i = 0; i < pieces.length; i++) {
+    if (i === pieceIndex) continue
+    const p = pieces[i]
+    if (p.kind === 'track' && p.index === pos.index) partners.push(i)
+  }
+  return partners
+}
+
 function listMovesForValues(
   state: GameState,
   allowValue: (value: number) => boolean,
@@ -299,6 +367,7 @@ function listMovesForValues(
   state.remainingDice.forEach((value, dieIndex) => {
     if (!allowValue(value)) return
     for (let pieceIndex = 0; pieceIndex < PIECES_PER_PLAYER; pieceIndex++) {
+      if (isPieceFrozen(state, pieceIndex)) continue
       const move = movesForPieceValue(
         state,
         playerIndex,
@@ -334,6 +403,7 @@ function listSumNestExitMoves(state: GameState): LegalMove[] {
   const seen = new Set<string>()
 
   for (let pieceIndex = 0; pieceIndex < PIECES_PER_PLAYER; pieceIndex++) {
+    if (isPieceFrozen(state, pieceIndex)) continue
     // Only nest pieces — never treat sum-to-5 as a 5-step move on the board.
     if (state.pieces[playerIndex][pieceIndex].kind !== 'nest') continue
     const move = movesForPieceValue(
@@ -371,6 +441,24 @@ function discardUnplayableBonuses(state: GameState): GameState {
   }
 }
 
+/** Nest exits that spend a single die showing 5 (not sum-to-5). */
+function listSingleNestExitMoves(state: GameState): LegalMove[] {
+  const playerIndex = state.currentPlayer
+  return listMovesForValues(state, (v) => v === NEST_EXIT_VALUE).filter(
+    (m) => state.pieces[playerIndex][m.pieceIndex].kind === 'nest',
+  )
+}
+
+/**
+ * Forced nest exits: sum-to-5 first, else any single-die 5 that can leave nest.
+ * Empty when nest is empty or start is own-blockaded (exit illegal).
+ */
+function listForcedNestExitMoves(state: GameState): LegalMove[] {
+  const sumNest = listSumNestExitMoves(state)
+  if (sumNest.length > 0) return sumNest
+  return listSingleNestExitMoves(state)
+}
+
 function listLegalMoves(state: GameState): LegalMove[] {
   if (state.phase !== 'moving') return []
   // Bonus pending → only bonus moves are legal (dice stay locked).
@@ -378,39 +466,99 @@ function listLegalMoves(state: GameState): LegalMove[] {
     return listMovesForValues(state, isBonusValue)
   }
 
-  // House rule: a composed 5 (both dice) must enter from nest when possible.
-  // A single die showing 5 is optional — player may use it to move instead.
-  const sumNest = listSumNestExitMoves(state)
-  if (sumNest.length > 0) return sumNest
+  // Doubles + blockade: must break (outranks nest exit); waive if unplayable.
+  const forcedBreak = listForcedBlockadeBreakMoves(state)
+  if (forcedBreak.length > 0) return forcedBreak
+
+  // Nest exit on any usable 5 is mandatory when a nest piece can enter.
+  const forcedNest = listForcedNestExitMoves(state)
+  if (forcedNest.length > 0) return forcedNest
 
   return listMovesForValues(state, () => true)
 }
 
-/**
- * First legal sum-to-5 nest exit, if that move is currently forced.
- * UI auto-applies this so the player does not click the piece.
- */
-export function forcedSumNestExitMove(state: GameState): LegalMove | null {
-  if (state.phase !== 'moving') return null
-  if (state.remainingDice.some(isBonusValue)) return null
-  return listSumNestExitMoves(state)[0] ?? null
+/** True while doubles force spending a die on an own-blockade piece. */
+export function hasForcedBlockadeBreak(state: GameState): boolean {
+  return listForcedBlockadeBreakMoves(state).length > 0
 }
 
-/** First piece on the main track (not nest / home / finished), else null. */
-function firstMainTrackPiece(
+/**
+ * Auto-break when doubles force a break and the player has exactly one blockade.
+ * Stable pick: lowest pieceIndex among legal breaks. Multi-blockade → null (manual).
+ */
+export function forcedBlockadeBreakMove(state: GameState): LegalMove | null {
+  if (state.phase !== 'moving') return null
+  const breaks = listForcedBlockadeBreakMoves(state)
+  if (breaks.length === 0) return null
+  if (ownBlockades(state).trackIndices.length !== 1) return null
+  return (
+    [...breaks].sort(
+      (a, b) =>
+        a.pieceIndex - b.pieceIndex ||
+        a.dieIndices[0]! - b.dieIndices[0]! ||
+        a.value - b.value,
+    )[0] ?? null
+  )
+}
+
+/**
+ * First legal forced nest exit (sum-to-5 or single 5), if currently forced.
+ * UI auto-applies this so the player does not click the piece.
+ * Yields while doubles blockade-break is forced (including multi-blockade).
+ */
+export function forcedNestExitMove(state: GameState): LegalMove | null {
+  if (state.phase !== 'moving') return null
+  if (state.remainingDice.some(isBonusValue)) return null
+  if (listForcedBlockadeBreakMoves(state).length > 0) return null
+  return listForcedNestExitMoves(state)[0] ?? null
+}
+
+/** Steps clockwise from seat start; higher = more advanced on the main track. */
+function trackProgressFromStart(seat: HomeSeat, trackIndex: number): number {
+  const startIdx = trackIndexFromDisplay(START_SQUARES[seat])
+  return (trackIndex - startIdx + TRACK_LENGTH) % TRACK_LENGTH
+}
+
+/**
+ * Most advanced piece on the main track (not nest / home / finished).
+ * Tie-break: lowest piece index. Null if none on track.
+ */
+function mostAdvancedMainTrackPiece(
   state: GameState,
   playerIndex: number,
 ): number | null {
+  const seat = state.seats[playerIndex]
   const pieces = state.pieces[playerIndex]
+  let bestIndex: number | null = null
+  let bestProgress = -1
   for (let i = 0; i < pieces.length; i++) {
-    if (pieces[i].kind === 'track') return i
+    const p = pieces[i]
+    if (p.kind !== 'track') continue
+    const progress = trackProgressFromStart(seat, p.index)
+    if (bestIndex === null || progress > bestProgress) {
+      bestIndex = i
+      bestProgress = progress
+    }
   }
-  return null
+  return bestIndex
 }
 
-function applyDoublesPenalty(state: GameState): GameState {
+/** Third consecutive doubles rolled; App animates badge then calls applyDoublesPenalty. */
+export function isDoublesPenaltyPending(state: GameState): boolean {
+  return (
+    state.phase === 'moving' &&
+    state.consecutiveDoubles >= MAX_CONSECUTIVE_DOUBLES &&
+    state.remainingDice.length === 0 &&
+    state.lastRoll !== null &&
+    isDoubles(state.lastRoll)
+  )
+}
+
+/** Send most advanced main-track piece to nest and end the turn (after UI flash). */
+export function applyDoublesPenalty(state: GameState): GameState {
+  if (!isDoublesPenaltyPending(state)) return state
   const playerIndex = state.currentPlayer
-  const pieceIndex = firstMainTrackPiece(state, playerIndex)
+  const pieceIndex = mostAdvancedMainTrackPiece(state, playerIndex)
   const pieces = clonePieces(state.pieces)
   if (pieceIndex !== null) {
     pieces[playerIndex][pieceIndex] = { kind: 'nest' }
@@ -420,6 +568,7 @@ function applyDoublesPenalty(state: GameState): GameState {
     pieces,
     consecutiveDoubles: 0,
     remainingDice: [],
+    blockadeBreakFrozenPieceIndices: [],
     lastRoll: state.lastRoll,
     phase: 'rolling',
     currentPlayer: nextPlayerIndex(state),
@@ -449,7 +598,12 @@ function afterPlayerFinished(state: GameState): GameState {
   const finishOrder = state.finishOrder.includes(playerIndex)
     ? state.finishOrder
     : [...state.finishOrder, playerIndex]
-  const next: GameState = { ...state, finishOrder, remainingDice: [] }
+  const next: GameState = {
+    ...state,
+    finishOrder,
+    remainingDice: [],
+    blockadeBreakFrozenPieceIndices: [],
+  }
 
   if (next.endCondition === 'firstWins') {
     return { ...next, phase: 'won', winner: playerIndex }
@@ -490,6 +644,7 @@ function endMovingTurn(state: GameState, rolledDoubles: boolean): GameState {
     return {
       ...state,
       remainingDice: [],
+      blockadeBreakFrozenPieceIndices: [],
       phase: 'rolling',
       // same currentPlayer — extra turn
     }
@@ -498,6 +653,7 @@ function endMovingTurn(state: GameState, rolledDoubles: boolean): GameState {
   return {
     ...state,
     remainingDice: [],
+    blockadeBreakFrozenPieceIndices: [],
     consecutiveDoubles: 0,
     phase: 'rolling',
     currentPlayer: nextPlayerIndex(state),
@@ -551,7 +707,27 @@ function applyMove(state: GameState, move: LegalMove): GameState {
   )
   if (!matched) return state
 
+  // Forced doubles break: freeze partners left on the square for this moving phase.
+  const freezePartners = hasForcedBlockadeBreak(state)
+    ? partnerPieceIndicesOnSameTrack(
+        state,
+        matched.playerIndex,
+        matched.pieceIndex,
+      )
+    : []
+
   let next = applyPieceLanding(state, matched, { spendDie: true })
+  if (freezePartners.length > 0) {
+    next = {
+      ...next,
+      blockadeBreakFrozenPieceIndices: [
+        ...new Set([
+          ...next.blockadeBreakFrozenPieceIndices,
+          ...freezePartners,
+        ]),
+      ],
+    }
+  }
   next = discardUnplayableBonuses(next)
 
   if (hasWon(next, next.currentPlayer)) {
@@ -581,11 +757,13 @@ function rollDice(state: GameState, roll?: [number, number]): GameState {
     lastRoll,
     remainingDice: [...lastRoll],
     consecutiveDoubles,
+    blockadeBreakFrozenPieceIndices: [],
     phase: 'moving',
   }
 
+  // Leave penalty pending for App (badge flash → nest); do not advance yet.
   if (doubles && consecutiveDoubles >= MAX_CONSECUTIVE_DOUBLES) {
-    return applyDoublesPenalty(next)
+    return { ...next, remainingDice: [] }
   }
 
   const legal = listLegalMoves(next)

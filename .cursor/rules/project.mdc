@@ -23,10 +23,11 @@ Trust `AGENTS.md`. Prefer opening named files over tree walks / broad greps.
 
 ## House rules (0-based code, 1–68 UI)
 
-- Two dice; leave nest on **5** (one die, or both summing to 5). Sum-to-5 auto-enters when possible; single 5 optional.
+- Two dice; leave nest on **5** (one die, or both summing to 5). Nest exit is mandatory when a nest piece can enter and start is not own-blockaded; otherwise that 5 may move on the board.
 - Starts display 5/22/39/56 (Y/B/R/G). Safes 12/17/29/34/46/51/63/68. Home stretch = middle of each arm.
 - Safe = starts + gray circles. No capture on safe except nest-exit onto start (single opponent). Capture → +20; finish → +10.
-- Blockade = 2 same color on track (not home). Doubles extra turn; 3 doubles penalty.
+- Blockade = 2 same color on track (not home). Doubles extra turn; on doubles with an own blockade, must break if possible (outranks nest exit); after auto-break the other die is free unless mandatory nest exit / another forced break; partners left on a broken square are frozen for the rest of this moving phase; 3 doubles penalty (most advanced main-track piece to nest; home corridor exempt).
+- Doubles badges: ×1 green after first doubles; roll-prompt bumps ×N keeping color; after roll green / orange (×2) / red (×3). 3rd doubles: badge flash then `applyDoublesPenalty`. +10 blue, +20 green.
 - Exact finish. Home corridor: own pieces may share / pass cells. Logic in `src/game/*`; keep components thin.
 
 ## Agent habits

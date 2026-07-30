@@ -40,6 +40,11 @@ export type BoardSettings = {
   debugMode: boolean
   /** When true, play game sound effects. */
   soundEnabled: boolean
+  /**
+   * When true, tapping anywhere on the board rolls (while waiting for a roll).
+   * Larger hit target for easier motor access.
+   */
+  easyRoll: boolean
 }
 
 export const DEFAULT_BOARD_SETTINGS: BoardSettings = {
@@ -50,6 +55,7 @@ export const DEFAULT_BOARD_SETTINGS: BoardSettings = {
   animationSpeed: ANIMATION_SPEED_DEFAULT,
   debugMode: false,
   soundEnabled: true,
+  easyRoll: true,
 }
 
 /** Display label for a physical track cell given the UI shift setting. */

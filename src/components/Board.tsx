@@ -228,6 +228,12 @@ type Props = {
   onPieceAnimChange?: (animating: boolean) => void
   /** Fired when a capture visually lands (burst). */
   onCaptureBurst?: () => void
+  /**
+   * When true, a board tap (outside pieces) rolls the dice.
+   * Used by the “Disabled people” / easy-roll setting.
+   */
+  easyRollActive?: boolean
+  onEasyRoll?: () => void
 }
 
 const PLAYABLE_FLASH_MS = 400
@@ -249,6 +255,8 @@ export default function Board({
   onClearSelection,
   onPieceAnimChange,
   onCaptureBurst,
+  easyRollActive = false,
+  onEasyRoll,
 }: Props) {
   const seatColors = seatColorsForCombo(homeColorCombo)
   const playable = playablePieceIndexes ?? new Set<number>()
@@ -488,16 +496,29 @@ export default function Board({
         return
       }
     }
+    if (easyRollActive && onEasyRoll) {
+      onEasyRoll()
+      return
+    }
     onClearSelection?.()
   }
 
+  const surfaceClass = [
+    'board-surface',
+    easyRollActive ? 'board-surface--rollable' : '',
+  ]
+    .filter(Boolean)
+    .join(' ')
+
   return (
-    <div className="board-surface" ref={surfaceRef}>
+    <div className={surfaceClass} ref={surfaceRef}>
     <svg
       className="board-svg"
       viewBox={`${-FRAME_PAD} ${-FRAME_PAD} ${VIEW} ${VIEW}`}
       role="img"
-      aria-label="Parchís board"
+      aria-label={
+        easyRollActive ? 'Parchís board — tap to roll' : 'Parchís board'
+      }
       onClick={handleBoardClick}
     >
       <defs>
@@ -645,16 +666,6 @@ export default function Board({
             {formatMoveValue(move.value)}
           </button>
         ))}
-        {onClearSelection ? (
-          <button
-            type="button"
-            className="die-picker-cancel"
-            aria-label="Cancel"
-            onClick={onClearSelection}
-          >
-            ×
-          </button>
-        ) : null}
       </div>
     ) : null}
     </div>
