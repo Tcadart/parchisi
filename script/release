@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+# Tag a new release: bump package.json, commit, annotated tag, push, GitHub release.
+#
+# Usage:
+#   ./script/release <version> [--dry]
+#
+# Examples:
+#   ./script/release 0.1.0 --dry
+#   ./script/release v0.1.0
+
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+
+DRY=0
+VERSION_ARG=""
+
+usage() {
+  cat <<'EOF'
+Usage: ./script/release <version> [--dry]
+
+  version   Semver, with or without leading v (e.g. 0.1.0 or v0.1.0)
+  --dry     Print actions without changing anything
+EOF
+}
+
+for arg in "$@"; do
+  case "$arg" in
+    --dry|--dry-run)
+      DRY=1
+      ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    -*)
+      echo "error: unknown option: $arg" >&2
+      usage >&2
+      exit 1
+      ;;
+    *)
+      if [[ -n "$VERSION_ARG" ]]; then
+        echo "error: unexpected argument: $arg" >&2
+        usage >&2
+        exit 1
+      fi
+      VERSION_ARG="$arg"
+      ;;
+  esac
+done
+
+if [[ -z "$VERSION_ARG" ]]; then
+  echo "error: version is required" >&2
+  usage >&2
+  exit 1
+fi
+
+# Normalize: package.json gets bare semver; git tag gets v-prefix.
+VERSION="${VERSION_ARG#v}"
+TAG="v${VERSION}"
+
+if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
+  echo "error: invalid version '${VERSION_ARG}' (expected semver like 0.1.0)" >&2
+  exit 1
+fi
+
+run() {
+  if [[ "$DRY" -eq 1 ]]; then
+    printf '+ %s\n' "$*"
+  else
+    "$@"
+  fi
+}
+
+if [[ "$DRY" -eq 1 ]]; then
+  echo "Release ${TAG} (package.json → ${VERSION}) [dry-run]"
+else
+  echo "Release ${TAG} (package.json → ${VERSION})"
+fi
+
+if [[ "$DRY" -eq 0 ]]; then
+  if ! git diff --quiet || ! git diff --cached --quiet; then
+    echo "error: working tree is dirty; commit or stash first" >&2
+    git status -sb >&2
+    exit 1
+  fi
+else
+  if ! git diff --quiet || ! git diff --cached --quiet; then
+    echo "warning: working tree is dirty (would fail without --dry)" >&2
+  fi
+fi
+
+if git rev-parse "$TAG" >/dev/null 2>&1; then
+  echo "error: tag ${TAG} already exists" >&2
+  exit 1
+fi
+
+CURRENT="$(node -p "require('./package.json').version")"
+echo "Current version: ${CURRENT}"
+
+run npm version "$VERSION" --no-git-tag-version --allow-same-version
+run git add package.json package-lock.json
+run git commit -m "release: ${TAG}"
+run git tag -a "$TAG" -m "$TAG"
+run git push origin HEAD
+run git push origin "$TAG"
+run gh release create "$TAG" --title "$TAG" --generate-notes
+
+echo "Done: ${TAG}"
