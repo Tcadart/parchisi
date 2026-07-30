@@ -1283,7 +1283,8 @@ h1 {
     drop-shadow(0 0 5px var(--piece-playable))
     drop-shadow(0 0 10px color-mix(in srgb, var(--piece-playable) 75%, transparent))
     drop-shadow(0 1px 1px rgb(0 0 0 / 35%));
-  animation: dice-arrow-bounce-toward 0.85s ease-in-out infinite;
+  /* Finite cue then settle — avoids continuous compositor work while waiting. */
+  animation: dice-arrow-bounce-toward 0.85s ease-in-out 4;
 }
 
 /* Bounce toward the dice bubble (up for top seats) */

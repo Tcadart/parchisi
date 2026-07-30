@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import AboutBox from './components/AboutBox'
 import AppCredit from './components/AppCredit'
 import Board from './components/Board'
-import ClusterStateDebugMenu from './components/ClusterStateDebugMenu'
 import DebugDicePicker from './components/DebugDicePicker'
 import DialogWindow from './components/DialogWindow'
 import FinishFireworks from './components/FinishFireworks'
@@ -15,6 +14,15 @@ import SetupScreen from './components/SetupScreen'
 import ToolbarMenu from './components/ToolbarMenu'
 import WinScreen from './components/WinScreen'
 import {
+  clearYourTurnAnnouncement,
+  firstPlayablePiece,
+  markYourTurnAnnounced,
+  playablePieceSet,
+  uniqueMovesForPiece,
+  wasYourTurnAnnounced,
+  yourTurnFingerprint,
+} from './game/appPlayHelpers'
+import {
   DEFAULT_BOARD_SETTINGS,
   type BoardSettings,
 } from './game/boardSettings'
@@ -24,10 +32,7 @@ import {
   type HomeSeat,
 } from './game/homeSeats'
 import { seatsForPlayerCount } from './game/pieceLayout'
-import {
-  firstPlayableVisual,
-  selectionAfterMove,
-} from './game/playableOrder'
+import { selectionAfterMove } from './game/playableOrder'
 import {
   applyDoublesPenalty,
   CAPTURE_BONUS,
@@ -47,48 +52,16 @@ import { playSound, setSoundEnabled } from './game/sounds'
 import type { GameState, LegalMove } from './game/types'
 import { useKeyboardAssist } from './game/useKeyboardAssist'
 
+const ClusterStateDebugMenu = lazy(
+  () => import('./components/ClusterStateDebugMenu'),
+)
+
 const rules = getRules('regular')
 const ROLL_ANIM_MS = 300
 /** Pause after an unplayable roll so the faces are readable before the next seat. */
 const UNPLAYABLE_ROLL_PAUSE_MS = 500
 /** Match `.cluster-badge--flash` / piece-playable-flash duration. */
 const DOUBLES_BADGE_FLASH_MS = 400
-/** Survive tab discard/remount so we do not re-play the roll cue. */
-const YOUR_TURN_ANNOUNCED_KEY = 'parcheesi:yourTurnAnnounced'
-
-function yourTurnFingerprint(game: GameState): string {
-  return [
-    game.currentPlayer,
-    game.consecutiveDoubles,
-    game.lastRoll?.[0] ?? '',
-    game.lastRoll?.[1] ?? '',
-    game.finishOrder.join(','),
-  ].join('|')
-}
-
-function clearYourTurnAnnouncement(): void {
-  try {
-    sessionStorage.removeItem(YOUR_TURN_ANNOUNCED_KEY)
-  } catch {
-    /* private mode / blocked storage */
-  }
-}
-
-function wasYourTurnAnnounced(fp: string): boolean {
-  try {
-    return sessionStorage.getItem(YOUR_TURN_ANNOUNCED_KEY) === fp
-  } catch {
-    return false
-  }
-}
-
-function markYourTurnAnnounced(fp: string): void {
-  try {
-    sessionStorage.setItem(YOUR_TURN_ANNOUNCED_KEY, fp)
-  } catch {
-    /* private mode / blocked storage */
-  }
-}
 /** Nest-return glide after 3rd-doubles penalty is applied. */
 const DOUBLES_PENALTY_NEST_MS = 550
 /** Match `broken-blockade.wav` length; auto blockade break moves after the cue. */
@@ -103,46 +76,6 @@ function getBootSession(): PersistedSession | null {
     bootSession = loadSession()
   }
   return bootSession
-}
-
-function posKey(to: LegalMove['to']): string {
-  switch (to.kind) {
-    case 'nest':
-      return 'nest'
-    case 'finished':
-      return 'finished'
-    case 'track':
-      return `track:${to.index}`
-    case 'home':
-      return `home:${to.index}`
-  }
-}
-
-/** Collapse moves that differ only by which die index (e.g. doubles). */
-function uniqueMoves(moves: LegalMove[]): LegalMove[] {
-  const seen = new Map<string, LegalMove>()
-  for (const m of moves) {
-    const key = `${m.pieceIndex}:${m.value}:${posKey(m.to)}`
-    if (!seen.has(key)) seen.set(key, m)
-  }
-  return [...seen.values()]
-}
-
-function uniqueMovesForPiece(
-  state: GameState,
-  pieceIndex: number,
-): LegalMove[] {
-  return uniqueMoves(
-    rules.listLegalMoves(state).filter((m) => m.pieceIndex === pieceIndex),
-  )
-}
-
-function playablePieceSet(state: GameState): Set<number> {
-  return new Set(rules.listLegalMoves(state).map((m) => m.pieceIndex))
-}
-
-function firstPlayablePiece(state: GameState): number | null {
-  return firstPlayableVisual(state, playablePieceSet(state))
 }
 
 function App() {
@@ -213,7 +146,9 @@ function App() {
     }
   }, [])
 
-  setSoundEnabled(settings.soundEnabled)
+  useEffect(() => {
+    setSoundEnabled(settings.soundEnabled)
+  }, [settings.soundEnabled])
 
   useEffect(() => {
     saveSession({
@@ -791,7 +726,11 @@ function App() {
         <AboutBox onClose={() => setAboutOpen(false)} />
       ) : null}
 
-      {settings.debugMode ? <ClusterStateDebugMenu /> : null}
+      {settings.debugMode ? (
+        <Suspense fallback={null}>
+          <ClusterStateDebugMenu />
+        </Suspense>
+      ) : null}
 
       {debugDiceOpen ? (
         <DebugDicePicker
