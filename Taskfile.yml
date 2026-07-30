@@ -1,0 +1,61 @@
+version: "3"
+
+vars:
+  COMPOSE_PROD: docker compose -f docker-compose.yml
+  COMPOSE_DEV: docker compose -f docker-compose.dev.yml
+
+tasks:
+  default:
+    desc: List available tasks
+    cmds:
+      - task --list
+
+  docker:build:
+    desc: Build the production image
+    cmds:
+      - "{{.COMPOSE_PROD}} build"
+
+  docker:up:
+    desc: Build and run the production container (http://localhost:8080)
+    cmds:
+      - "{{.COMPOSE_PROD}} up --build -d"
+    aliases: [up]
+
+  docker:down:
+    desc: Stop and remove prod and dev containers
+    cmds:
+      - "{{.COMPOSE_PROD}} down --remove-orphans"
+      - "{{.COMPOSE_DEV}} down --remove-orphans"
+    aliases: [down]
+
+  docker:logs:
+    desc: Tail production container logs
+    cmds:
+      - "{{.COMPOSE_PROD}} logs -f"
+
+  docker:dev:
+    desc: Build and run Vite in Docker with live reload (http://localhost:5173)
+    cmds:
+      - "{{.COMPOSE_DEV}} up --build"
+    aliases: [dev]
+
+  docker:dev:d:
+    desc: Same as docker:dev, detached
+    cmds:
+      - "{{.COMPOSE_DEV}} up --build -d"
+
+  docker:dev:logs:
+    desc: Tail development container logs
+    cmds:
+      - "{{.COMPOSE_DEV}} logs -f"
+
+  docker:dev:shell:
+    desc: Open a shell in the running dev container
+    cmds:
+      - "{{.COMPOSE_DEV}} exec app sh"
+
+  docker:rebuild:
+    desc: Rebuild images without cache
+    cmds:
+      - "{{.COMPOSE_PROD}} build --no-cache"
+      - "{{.COMPOSE_DEV}} build --no-cache"
