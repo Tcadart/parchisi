@@ -1,10 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Parchisi">
   <rect width="32" height="32" rx="6" fill="#152614"/>
-  <!-- Cross track -->
-  <path
-    fill="#f5f0e6"
-    d="M12 2h8v10h10v8H20v10h-8V20H2v-8h10V2z"
-  />
+  <!-- Board face fills gaps under rounded nests -->
+  <rect x="2" y="2" width="28" height="28" rx="2" fill="#f5f0e6"/>
   <!-- Nests: yellow, blue, red, green (clockwise) -->
   <rect x="2" y="2" width="10" height="10" rx="2" fill="#FAC61F"/>
   <rect x="20" y="2" width="10" height="10" rx="2" fill="#1E90FF"/>
