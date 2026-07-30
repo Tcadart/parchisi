@@ -20,23 +20,22 @@ function memoryStorage(): Storage {
   }
 }
 
+class FakeAudioContext {
+  state = 'running'
+  destination = {}
+  resume = vi.fn(async () => undefined)
+  decodeAudioData = vi.fn(async () => ({} as AudioBuffer))
+  createBufferSource = vi.fn(() => ({
+    connect: vi.fn(),
+    start: vi.fn(),
+    buffer: null as AudioBuffer | null,
+  }))
+}
+
 describe('App', () => {
   beforeEach(() => {
     vi.stubGlobal('localStorage', memoryStorage())
-    vi.stubGlobal(
-      'AudioContext',
-      vi.fn(() => ({
-        state: 'running',
-        resume: vi.fn(async () => undefined),
-        decodeAudioData: vi.fn(async () => ({})),
-        createBufferSource: vi.fn(() => ({
-          connect: vi.fn(),
-          start: vi.fn(),
-          buffer: null,
-        })),
-        destination: {},
-      })),
-    )
+    vi.stubGlobal('AudioContext', FakeAudioContext)
   })
 
   it('starts a game from the setup screen', () => {

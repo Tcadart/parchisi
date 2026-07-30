@@ -7,6 +7,9 @@
   --accent: #c45c26;
   --piece-playable: #9b5de5;
   --roll-arrow: #3dba5f;
+  /* Shared selection marker — aqua, not used for pieces/track/UI accents. */
+  --ui-selected-ring: #00f5e0;
+  --ui-selected-glow: color-mix(in srgb, var(--ui-selected-ring) 55%, transparent);
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -1181,9 +1184,12 @@ h1 {
   filter: brightness(1.08);
 }
 
-.player-dice-row--rollable:focus-visible {
-  outline: 2px solid var(--roll-arrow);
+.app--keyboard-assist .player-dice-row--rollable:focus-visible {
+  outline: 2px solid var(--ui-selected-ring);
   outline-offset: 3px;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--bg) 70%, transparent),
+    0 0 12px var(--ui-selected-glow);
 }
 
 /* Top seats: room for name along the top edge */
@@ -1780,6 +1786,23 @@ h1 {
   background: #fff;
 }
 
+.die-picker-btn:focus {
+  outline: none;
+}
+
+.app--keyboard-assist .die-picker-btn:focus-visible {
+  outline: 2px solid var(--ui-selected-ring);
+  outline-offset: 2px;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, #1a1a1a 35%, transparent),
+    0 0 10px var(--ui-selected-glow);
+  background: #fff;
+}
+
+.app:not(.app--keyboard-assist) .die-picker-btn--nudge {
+  animation: none;
+}
+
 .win-screen {
   position: absolute;
   inset: 0;
@@ -1998,6 +2021,121 @@ h1 {
   pointer-events: none;
   transform-box: fill-box;
   transform-origin: center;
+}
+
+.piece--playable:focus {
+  outline: none;
+}
+
+.piece-selected-ring {
+  pointer-events: none;
+  fill: none;
+  stroke: var(--ui-selected-ring);
+  stroke-width: 0.018;
+  filter:
+    drop-shadow(0 0 2px var(--ui-selected-ring))
+    drop-shadow(0 0 6px var(--ui-selected-glow));
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.piece-selected-ring--nudge {
+  animation: ui-selected-halo 0.36s ease-out;
+}
+
+@keyframes ui-selected-halo {
+  0% {
+    opacity: 1;
+    stroke-width: 0.018;
+    filter:
+      drop-shadow(0 0 2px var(--ui-selected-ring))
+      drop-shadow(0 0 6px var(--ui-selected-glow));
+  }
+  40% {
+    opacity: 1;
+    stroke-width: 0.032;
+    filter:
+      drop-shadow(0 0 4px var(--ui-selected-ring))
+      drop-shadow(0 0 14px var(--ui-selected-glow));
+  }
+  100% {
+    opacity: 1;
+    stroke-width: 0.018;
+    filter:
+      drop-shadow(0 0 2px var(--ui-selected-ring))
+      drop-shadow(0 0 6px var(--ui-selected-glow));
+  }
+}
+
+.die-picker-btn--nudge {
+  animation: ui-selected-halo-box 0.36s ease-out;
+}
+
+@keyframes ui-selected-halo-box {
+  0% {
+    box-shadow:
+      0 0 0 2px var(--ui-selected-ring),
+      0 0 8px var(--ui-selected-glow);
+  }
+  40% {
+    box-shadow:
+      0 0 0 4px var(--ui-selected-ring),
+      0 0 18px var(--ui-selected-glow);
+  }
+  100% {
+    box-shadow:
+      0 0 0 2px var(--ui-selected-ring),
+      0 0 8px var(--ui-selected-glow);
+  }
+}
+
+.keyboard-assist {
+  position: fixed;
+  left: 50%;
+  bottom: calc(0.75rem + var(--safe-bottom));
+  transform: translateX(-50%);
+  z-index: 40;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.55rem 1rem;
+  max-width: min(36rem, calc(100vw - 1.5rem));
+  padding: 0.4rem 0.85rem;
+  pointer-events: none;
+  color: color-mix(in srgb, var(--ink) 88%, var(--ui-selected-ring));
+  font-size: 0.8rem;
+  letter-spacing: 0.02em;
+  background: color-mix(in srgb, var(--bg) 72%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ui-selected-ring) 45%, transparent);
+  border-radius: 0.5rem;
+  box-shadow: 0 0 16px color-mix(in srgb, var(--ui-selected-glow) 40%, transparent);
+}
+
+.keyboard-assist-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  white-space: nowrap;
+}
+
+.keyboard-assist kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.25rem;
+  padding: 0.05rem 0.35rem;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--bg);
+  background: var(--ui-selected-ring);
+  border-radius: 0.25rem;
+}
+
+.keyboard-assist kbd.keyboard-assist-kbd--pressed {
+  background: #fff;
+  color: var(--ink);
 }
 
 .piece--flash .piece-highlight {

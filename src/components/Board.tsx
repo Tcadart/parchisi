@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { COLORS, type PlayerColor } from '../game/constants'
 import {
   NEST_COLOR,
@@ -20,6 +20,7 @@ import {
   occupancyKey,
   pieceCenter,
 } from '../game/pieceLayout'
+import { sortPlayableVisual, nextPlayableInDirection } from '../game/playableOrder'
 import { isBonusValue, pathCells } from '../game/rules'
 import type { GameState, LegalMove, PiecePos } from '../game/types'
 import { CaptureBurstHost, type CaptureBurstHandle } from './CaptureBurst'
@@ -30,6 +31,20 @@ function formatMoveValue(value: number): string {
   return isBonusValue(value) ? `+${value}` : String(value)
 }
 
+function capitalizeColor(color: PlayerColor): string {
+  return color.charAt(0).toUpperCase() + color.slice(1)
+}
+
+function pieceAriaLabel(
+  color: PlayerColor,
+  pieceIndex: number,
+  dieLabel: readonly number[] | undefined,
+): string {
+  const base = `${capitalizeColor(color)} piece ${pieceIndex + 1}`
+  if (!dieLabel || dieLabel.length === 0) return base
+  return `${base}, ${dieLabel.map(formatMoveValue).join(', ')}`
+}
+
 const FRAME_PAD = 0.04
 const VIEW = VISUAL_SIZE + FRAME_PAD * 2
 /** Dark rim so pieces stay visible on matching nest/home colors. */
@@ -37,6 +52,8 @@ const PIECE_RIM = COLORS.border
 const PIECE_STROKE_W = PIECE_R * 0.22
 /** Outer edge of the token (fill radius + half stroke). */
 const PIECE_OUTER_R = PIECE_R + PIECE_STROKE_W / 2
+/** Bright ring drawn around the selected / keyboard-active piece. */
+const SELECTED_RING_R = PIECE_OUTER_R + PIECE_R * 0.42
 /** Playable/selected glow extent; fades from rim to transparent. */
 const HIGHLIGHT_R = PIECE_R * 1.85
 /** Leave a thin gap between the token rim and the glow. */
@@ -230,7 +247,11 @@ type Props = {
   selectedPieceIndex?: number | null
   pickerMoves?: LegalMove[]
   onPieceClick?: (pieceIndex: number) => void
+  /** Select without applying a move (arrow / roving focus). */
+  onPieceSelect?: (pieceIndex: number) => void
   onPickMove?: (move: LegalMove) => void
+  /** Escape: dismiss picker or clear selection (App decides). */
+  onEscape?: () => void
   onClearSelection?: () => void
   onPieceAnimChange?: (animating: boolean) => void
   /** Fired when a capture visually lands (burst). */
@@ -243,6 +264,10 @@ type Props = {
   onEasyRoll?: () => void
   /** Agnès Mode: expanded hit radius for playable pieces. */
   easyPieceHit?: boolean
+  /** Bump to re-focus the roving piece (keyboard-assist re-entry). */
+  focusToken?: number
+  /** When true, die picker may autofocus; pointer mode leaves focus alone. */
+  keyboardAssist?: boolean
 }
 
 const PLAYABLE_FLASH_MS = 400
@@ -260,20 +285,31 @@ export default function Board({
   selectedPieceIndex = null,
   pickerMoves = [],
   onPieceClick,
+  onPieceSelect,
   onPickMove,
+  onEscape,
   onClearSelection,
   onPieceAnimChange,
   onCaptureBurst,
   easyRollActive = false,
   onEasyRoll,
   easyPieceHit = false,
+  focusToken = 0,
+  keyboardAssist = false,
 }: Props) {
   const seatColors = seatColorsForCombo(homeColorCombo)
   const playable = playablePieceIndexes ?? new Set<number>()
   const dieValues = playableDieValues ?? new Map<number, readonly number[]>()
   const pieceElsRef = useRef(new Map<string, SVGGElement | null>())
   const burstHostRef = useRef<CaptureBurstHandle | null>(null)
+  const surfaceRef = useRef<HTMLDivElement>(null)
+  const popoverRef = useRef<HTMLDivElement>(null)
   const [flashPlayable, setFlashPlayable] = useState(false)
+  const [markerNudgeId, setMarkerNudgeId] = useState(0)
+  const [popoverFit, setPopoverFit] = useState<PopoverFit>({
+    side: 'top',
+    shift: 0,
+  })
 
   useEffect(() => {
     if (playableFlashId === 0 || playable.size === 0) return
@@ -281,6 +317,24 @@ export default function Board({
     const t = window.setTimeout(() => setFlashPlayable(false), PLAYABLE_FLASH_MS)
     return () => window.clearTimeout(t)
   }, [playableFlashId, playable.size])
+
+  useEffect(() => {
+    if (!onEscape && !onClearSelection) return
+    if (selectedPieceIndex == null && pickerMoves.length === 0) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') (onEscape ?? onClearSelection)?.()
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [onEscape, onClearSelection, selectedPieceIndex, pickerMoves.length])
+
+  const sortedPlayable = game
+    ? sortPlayableVisual(game, playable, middleShrink)
+    : [...playable].sort((a, b) => a - b)
+  const rovingPieceIndex =
+    selectedPieceIndex !== null && playable.has(selectedPieceIndex)
+      ? selectedPieceIndex
+      : (sortedPlayable[0] ?? null)
 
   const handleCaptureBurst = (at: PieceVisual) => {
     burstHostRef.current?.spawn(at, VIEW, FRAME_PAD)
@@ -296,12 +350,48 @@ export default function Board({
     animationSpeed,
   )
   const isAnimating = motion !== null
-  const surfaceRef = useRef<HTMLDivElement>(null)
-  const popoverRef = useRef<HTMLDivElement>(null)
-  const [popoverFit, setPopoverFit] = useState<PopoverFit>({
-    side: 'top',
-    shift: 0,
-  })
+
+  useEffect(() => {
+    if (!keyboardAssist) return
+    if (rovingPieceIndex === null || !game || isAnimating) return
+    if (pickerMoves.length > 1) return
+    const key = pieceKey(game.currentPlayer, rovingPieceIndex)
+    const el = pieceElsRef.current.get(key)
+    if (el && document.activeElement !== el) el.focus({ preventScroll: true })
+  }, [
+    keyboardAssist,
+    rovingPieceIndex,
+    game,
+    isAnimating,
+    pickerMoves.length,
+    playableFlashId,
+    focusToken,
+  ])
+
+  function nudgeSelectionMarker() {
+    setMarkerNudgeId((n) => n + 1)
+  }
+
+  function cyclePlayable(dir: 'left' | 'right' | 'up' | 'down') {
+    if (pickerMoves.length > 1) return
+    if (sortedPlayable.length === 0 || !game) return
+    nudgeSelectionMarker()
+    if (sortedPlayable.length === 1) return
+    const current =
+      selectedPieceIndex !== null && playable.has(selectedPieceIndex)
+        ? selectedPieceIndex
+        : (sortedPlayable[0] as number)
+    const next = nextPlayableInDirection(
+      game,
+      playable,
+      current,
+      dir,
+      middleShrink,
+    )
+    if (next === current) return
+    const select = onPieceSelect ?? onPieceClick
+    select?.(next)
+  }
 
   type DrawnPiece = {
     playerIndex: number
@@ -471,6 +561,89 @@ export default function Board({
     middleShrink,
   ])
 
+  // Leave keyboard assist: drop focus chrome on pieces / die buttons.
+  useEffect(() => {
+    if (keyboardAssist) return
+    const active = document.activeElement
+    if (
+      active instanceof Element &&
+      (surfaceRef.current?.contains(active) ||
+        popoverRef.current?.contains(active))
+    ) {
+      if (active instanceof HTMLElement || active instanceof SVGElement) {
+        active.blur()
+      }
+    }
+    popoverRef.current
+      ?.querySelectorAll('.die-picker-btn--nudge')
+      .forEach((el) => el.classList.remove('die-picker-btn--nudge'))
+  }, [keyboardAssist])
+
+  useEffect(() => {
+    if (!popoverStyle || pickerMoves.length === 0) return
+    if (!keyboardAssist) return
+    const first = popoverRef.current?.querySelector<HTMLButtonElement>(
+      '.die-picker-btn',
+    )
+    first?.focus()
+    // Open-signal deps only — not pickerMoves array identity (App rebuilds it each render).
+  }, [
+    popoverStyle?.left,
+    popoverStyle?.top,
+    pickerMoves.length,
+    selectedPieceIndex,
+    keyboardAssist,
+  ])
+
+  function cyclePickerFocus(delta: number) {
+    const root = popoverRef.current
+    if (!root) return
+    const buttons = [
+      ...root.querySelectorAll<HTMLButtonElement>('.die-picker-btn'),
+    ]
+    if (buttons.length === 0) return
+    if (buttons.length === 1) {
+      buttons[0]!.classList.remove('die-picker-btn--nudge')
+      // Force reflow so the nudge animation can replay.
+      void buttons[0]!.offsetWidth
+      buttons[0]!.classList.add('die-picker-btn--nudge')
+      return
+    }
+    const active = document.activeElement
+    const idx = buttons.findIndex((b) => b === active)
+    const from = idx >= 0 ? idx : 0
+    const next = buttons[(from + delta + buttons.length) % buttons.length]!
+    next.focus()
+  }
+
+  function onPopoverKeyDown(e: ReactKeyboardEvent<HTMLDivElement>) {
+    if (
+      e.key === 'ArrowRight' ||
+      e.key === 'ArrowDown' ||
+      e.key === 'ArrowLeft' ||
+      e.key === 'ArrowUp'
+    ) {
+      e.preventDefault()
+      e.stopPropagation()
+      cyclePickerFocus(
+        e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1,
+      )
+      return
+    }
+    if (e.key === 'Enter' || e.key === ' ') {
+      const active = document.activeElement
+      if (
+        active instanceof HTMLButtonElement &&
+        active.classList.contains('die-picker-btn') &&
+        popoverRef.current?.contains(active)
+      ) {
+        e.preventDefault()
+        e.stopPropagation()
+        active.click()
+      }
+    }
+  }
+
   const handleBoardClick = (
     e: React.MouseEvent<SVGSVGElement>,
   ) => {
@@ -528,7 +701,7 @@ export default function Board({
     <svg
       className="board-svg"
       viewBox={`${-FRAME_PAD} ${-FRAME_PAD} ${VIEW} ${VIEW}`}
-      role="img"
+      role="group"
       aria-label={
         easyRollActive
           ? 'Parchisi board — tap your nest to roll'
@@ -596,12 +769,15 @@ export default function Board({
             !isAnimating && isCurrent && playable.has(pieceIndex)
           const selected =
             isCurrent && selectedPieceIndex === pieceIndex && canPlay
+          // Cyan ring only while the keyboard helper strip is visible.
+          const showSelectedMarker = selected && keyboardAssist
+          const isRoving = canPlay && pieceIndex === rovingPieceIndex
           const dieLabel = canPlay ? dieValues.get(pieceIndex) : undefined
           const pieceClass = [
             'piece',
             canPlay ? 'piece--playable' : '',
             canPlay && flashPlayable ? 'piece--flash' : '',
-            selected ? 'piece--selected' : '',
+            showSelectedMarker ? 'piece--selected' : '',
             moving ? 'piece--moving' : '',
           ]
             .filter(Boolean)
@@ -617,16 +793,69 @@ export default function Board({
               className={pieceClass}
               transform={`translate(${x.toFixed(3)} ${y.toFixed(3)})`}
               style={canPlay ? { cursor: 'pointer' } : undefined}
+              role={canPlay ? 'button' : undefined}
+              tabIndex={canPlay ? (isRoving ? 0 : -1) : undefined}
+              aria-pressed={canPlay ? selected : undefined}
+              aria-label={
+                canPlay
+                  ? pieceAriaLabel(color, pieceIndex, dieLabel)
+                  : undefined
+              }
+              onKeyDown={
+                canPlay
+                  ? (e) => {
+                      if (e.key === 'ArrowRight') {
+                        e.preventDefault()
+                        e.stopPropagation()
+                        cyclePlayable('right')
+                        return
+                      }
+                      if (e.key === 'ArrowLeft') {
+                        e.preventDefault()
+                        e.stopPropagation()
+                        cyclePlayable('left')
+                        return
+                      }
+                      if (e.key === 'ArrowDown') {
+                        e.preventDefault()
+                        e.stopPropagation()
+                        cyclePlayable('down')
+                        return
+                      }
+                      if (e.key === 'ArrowUp') {
+                        e.preventDefault()
+                        e.stopPropagation()
+                        cyclePlayable('up')
+                        return
+                      }
+                      if (e.key !== 'Enter' && e.key !== ' ') return
+                      e.preventDefault()
+                      e.stopPropagation()
+                      onPieceClick?.(pieceIndex)
+                    }
+                  : undefined
+              }
             >
               {canPlay ? (
                 <circle
                   className="piece-highlight"
                   r={HIGHLIGHT_R}
                   fill={
-                    selected
+                    showSelectedMarker
                       ? 'url(#piece-glow-selected)'
                       : 'url(#piece-glow-playable)'
                   }
+                />
+              ) : null}
+              {showSelectedMarker ? (
+                <circle
+                  key={`sel-ring-${markerNudgeId}`}
+                  className={
+                    markerNudgeId > 0
+                      ? 'piece-selected-ring piece-selected-ring--nudge'
+                      : 'piece-selected-ring'
+                  }
+                  r={SELECTED_RING_R}
                 />
               ) : null}
               <circle
@@ -679,6 +908,7 @@ export default function Board({
         role="menu"
         aria-label="Choose die"
         onClick={(e) => e.stopPropagation()}
+        onKeyDown={onPopoverKeyDown}
       >
         {pickerMoves.map((move) => (
           <button

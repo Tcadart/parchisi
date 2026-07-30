@@ -7,6 +7,7 @@ import DebugDicePicker from './components/DebugDicePicker'
 import DialogWindow from './components/DialogWindow'
 import FinishFireworks from './components/FinishFireworks'
 import FullscreenToggle from './components/FullscreenToggle'
+import KeyboardAssistHints from './components/KeyboardAssistHints'
 import PlayerDice from './components/PlayerDice'
 import RulesInfo from './components/RulesInfo'
 import SettingsBox from './components/SettingsBox'
@@ -18,11 +19,17 @@ import {
   type BoardSettings,
 } from './game/boardSettings'
 import type { PlayerColor } from './game/constants'
+import { isTypingTarget } from './game/fullscreen'
+import { blurKeyboardPlayFocus } from './game/keyboardFocus'
 import {
   seatColorsForCombo,
   type HomeSeat,
 } from './game/homeSeats'
 import { seatsForPlayerCount } from './game/pieceLayout'
+import {
+  firstPlayableVisual,
+  selectionAfterMove,
+} from './game/playableOrder'
 import {
   applyDoublesPenalty,
   CAPTURE_BONUS,
@@ -95,11 +102,12 @@ function uniqueMovesForPiece(
   )
 }
 
-function solePlayablePiece(state: GameState): number | null {
-  const moves = rules.listLegalMoves(state)
-  const indexes = new Set(moves.map((m) => m.pieceIndex))
-  if (indexes.size !== 1) return null
-  return indexes.values().next().value ?? null
+function playablePieceSet(state: GameState): Set<number> {
+  return new Set(rules.listLegalMoves(state).map((m) => m.pieceIndex))
+}
+
+function firstPlayablePiece(state: GameState): number | null {
+  return firstPlayableVisual(state, playablePieceSet(state))
 }
 
 function App() {
@@ -126,9 +134,21 @@ function App() {
   const [selectedPieceIndex, setSelectedPieceIndex] = useState<number | null>(
     () => {
       const g = getBootSession()?.game ?? null
-      return g?.phase === 'moving' ? solePlayablePiece(g) : null
+      return g?.phase === 'moving' ? firstPlayablePiece(g) : null
     },
   )
+  const [rollFocusToken, setRollFocusToken] = useState(0)
+  const [pieceFocusToken, setPieceFocusToken] = useState(0)
+  const [menuFocusToken, setMenuFocusToken] = useState(0)
+  const [keyboardAssist, setKeyboardAssist] = useState(false)
+  const [kbRealm, setKbRealm] = useState<'game' | 'menu'>('game')
+  const [diePickerOpen, setDiePickerOpen] = useState(false)
+  const keyboardAssistRef = useRef(false)
+  keyboardAssistRef.current = keyboardAssist
+  const kbRealmRef = useRef<'game' | 'menu'>('game')
+  kbRealmRef.current = kbRealm
+  const diePickerOpenRef = useRef(false)
+  diePickerOpenRef.current = diePickerOpen
   const [isRollingAnim, setIsRollingAnim] = useState(false)
   const [isPieceAnim, setIsPieceAnim] = useState(false)
   const [playableFlashId, setPlayableFlashId] = useState(0)
@@ -202,6 +222,115 @@ function App() {
     return () => window.clearTimeout(t)
   }, [needsDiceRoll])
 
+  useEffect(() => {
+    if (!needsDiceRoll || !keyboardAssist) return
+    if (settingsOpen || rulesOpen || aboutOpen || quitConfirmOpen) return
+    setRollFocusToken((n) => n + 1)
+  }, [
+    needsDiceRoll,
+    keyboardAssist,
+    settingsOpen,
+    rulesOpen,
+    aboutOpen,
+    quitConfirmOpen,
+    game?.currentPlayer,
+  ])
+
+  useEffect(() => {
+    if (game === null) {
+      setKeyboardAssist(false)
+      setKbRealm('game')
+      setDiePickerOpen(false)
+      return
+    }
+
+    const modalOpen =
+      settingsOpen || rulesOpen || aboutOpen || quitConfirmOpen || debugDiceOpen
+
+    const focusGame = () => {
+      if (game.phase === 'rolling') {
+        setRollFocusToken((n) => n + 1)
+      } else if (game.phase === 'moving') {
+        const first = firstPlayablePiece(game)
+        if (first !== null) setSelectedPieceIndex(first)
+        setDiePickerOpen(false)
+        setPieceFocusToken((n) => n + 1)
+      }
+    }
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return
+      if (isTypingTarget(event.target)) return
+      if (
+        event.key === 'Shift' ||
+        event.key === 'Control' ||
+        event.key === 'Alt' ||
+        event.key === 'Meta' ||
+        event.key === 'CapsLock'
+      ) {
+        return
+      }
+
+      if (event.key === 'Tab') {
+        if (!keyboardAssistRef.current && !modalOpen) {
+          event.preventDefault()
+          setKeyboardAssist(true)
+          setKbRealm('game')
+          focusGame()
+        }
+        return
+      }
+
+      if (
+        keyboardAssistRef.current &&
+        (event.key === 'm' || event.key === 'M') &&
+        !modalOpen
+      ) {
+        event.preventDefault()
+        if (kbRealmRef.current === 'game') {
+          setKbRealm('menu')
+          setMenuFocusToken((n) => n + 1)
+        } else {
+          setKbRealm('game')
+          focusGame()
+        }
+        return
+      }
+
+      setKeyboardAssist(true)
+      if (modalOpen) return
+      if (kbRealmRef.current === 'menu') return
+      if (diePickerOpenRef.current) return
+      if (game.phase === 'rolling') {
+        setRollFocusToken((n) => n + 1)
+      } else if (game.phase === 'moving') {
+        setPieceFocusToken((n) => n + 1)
+      }
+    }
+
+    const onPointerDown = () => {
+      if (keyboardAssistRef.current) {
+        blurKeyboardPlayFocus()
+      }
+      setKeyboardAssist(false)
+      setKbRealm('game')
+    }
+
+    window.addEventListener('keydown', onKeyDown)
+    window.addEventListener('pointerdown', onPointerDown)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('pointerdown', onPointerDown)
+    }
+  }, [
+    game,
+    settingsOpen,
+    rulesOpen,
+    aboutOpen,
+    quitConfirmOpen,
+    debugDiceOpen,
+  ])
+
   const seatColors = seatColorsForCombo(settings.homeColorCombo)
   const inputLocked =
     isRollingAnim ||
@@ -249,7 +378,9 @@ function App() {
         ? selectedPieceIndex
         : null
   const pickerForUi =
-    showPlayable && pickerMoves.length > 1 ? pickerMoves : []
+    showPlayable && diePickerOpen && pickerMoves.length > 1
+      ? pickerMoves
+      : []
   const easyRollActive =
     settings.easyRoll &&
     game !== null &&
@@ -290,14 +421,17 @@ function App() {
     }
   }
 
-  /** Apply one move; highlight sole playable piece if another die remains. */
+  /** Apply one move; keep the same piece selected when it still has a spend. */
   function applyPlayerMove(state: GameState, move: LegalMove) {
     const next = rules.applyMove(state, move)
     // Lock before setGame so chained auto-moves (break → nest exit) wait for anim.
     setIsPieceAnim(true)
     setGame(next)
+    setDiePickerOpen(false)
     setSelectedPieceIndex(
-      next.phase === 'moving' ? solePlayablePiece(next) : null,
+      next.phase === 'moving'
+        ? selectionAfterMove(next, playablePieceSet(next), move.pieceIndex)
+        : null,
     )
     if (move.value === CAPTURE_BONUS) {
       playSound('hallelujah')
@@ -326,6 +460,7 @@ function App() {
     resolvingBreakTelegraphRef.current = true
     setBreakTelegraphPiece(forced.pieceIndex)
     setSelectedPieceIndex(forced.pieceIndex)
+    setDiePickerOpen(false)
     setPlayableFlashId((n) => n + 1)
     playSound('brokenBlockade')
     if (rollTimerRef.current !== null) {
@@ -404,6 +539,9 @@ function App() {
     clearRollTimer()
     const seats = seatsForPlayerCount(playerCount)
     setSelectedPieceIndex(null)
+    setDiePickerOpen(false)
+    setKeyboardAssist(false)
+    setKbRealm('game')
     setIsRollingAnim(false)
     setIsPieceAnim(false)
     setRollingPlayerIndex(null)
@@ -426,6 +564,9 @@ function App() {
     setQuitConfirmOpen(false)
     setDebugDiceOpen(false)
     setSelectedPieceIndex(null)
+    setDiePickerOpen(false)
+    setKeyboardAssist(false)
+    setKbRealm('game')
     setIsRollingAnim(false)
     setIsPieceAnim(false)
     setRollingPlayerIndex(null)
@@ -451,6 +592,7 @@ function App() {
     playSound('rollingDice')
     if (penaltyPending) playSound('hoHoHo')
     setSelectedPieceIndex(null)
+    setDiePickerOpen(false)
     setRollingPlayerIndex(playerIndex)
     setIsRollingAnim(true)
     // Show faces during tumble (including pending 3rd-doubles penalty).
@@ -472,7 +614,8 @@ function App() {
         setRollingPlayerIndex(null)
         rollTimerRef.current = null
         if (!forcedBlockadeBreakMove(next) && !forcedNestExitMove(next)) {
-          setSelectedPieceIndex(solePlayablePiece(next))
+          setSelectedPieceIndex(firstPlayablePiece(next))
+          setDiePickerOpen(false)
           setPlayableFlashId((n) => n + 1)
         }
         return
@@ -502,21 +645,43 @@ function App() {
     applyRoll(roll)
   }
 
+  function handlePieceSelect(pieceIndex: number) {
+    if (!game || game.phase !== 'moving' || inputLocked) return
+    if (!playablePieceIndexes.has(pieceIndex)) return
+    if (pieceIndex !== selectedPieceIndex) playSound('buttonClick')
+    setSelectedPieceIndex(pieceIndex)
+    setDiePickerOpen(false)
+  }
+
   function handlePieceClick(pieceIndex: number) {
     if (!game || game.phase !== 'moving' || inputLocked) return
     if (!playablePieceIndexes.has(pieceIndex)) return
-    playSound('buttonClick')
     const unique = uniqueMovesForPiece(game, pieceIndex)
     if (unique.length === 1) {
       handlePickMove(unique[0]!)
       return
     }
+    playSound('buttonClick')
     setSelectedPieceIndex(pieceIndex)
+    setDiePickerOpen(true)
   }
 
-  function handlePickMove(move: LegalMove, fromDiePicker = false) {
+  function handleBoardEscape() {
+    if (diePickerOpen) {
+      setDiePickerOpen(false)
+      return
+    }
+    setSelectedPieceIndex(null)
+  }
+
+  function handleClearSelection() {
+    setSelectedPieceIndex(null)
+    setDiePickerOpen(false)
+  }
+
+  function handlePickMove(move: LegalMove) {
     if (!game || inputLocked) return
-    if (fromDiePicker) playSound('buttonClick')
+    playSound('buttonClick')
     applyPlayerMove(game, move)
   }
 
@@ -561,19 +726,28 @@ function App() {
         isRolling={isThisRolling}
         holdLastRoll={rollHandoffLock && showingThisRoll}
         allowRoll={!inputLocked}
+        rollFocusToken={isActive ? rollFocusToken : 0}
         onRoll={handleRoll}
       />
     )
   }
 
   const playing = game !== null
+  const appClass = [
+    'app',
+    playing ? 'app--playing' : '',
+    keyboardAssist ? 'app--keyboard-assist' : '',
+  ]
+    .filter(Boolean)
+    .join(' ')
 
   return (
-    <div className={playing ? 'app app--playing' : 'app'}>
+    <div className={appClass}>
       <div className="app-toolbar">
         <FullscreenToggle />
         <ToolbarMenu
           canLeave={playing}
+          focusToken={menuFocusToken}
           onRules={() => setRulesOpen(true)}
           onSettings={() => setSettingsOpen(true)}
           onAbout={() => setAboutOpen(true)}
@@ -610,17 +784,22 @@ function App() {
                 selectedPieceIndex={selectedForUi}
                 pickerMoves={pickerForUi}
                 onPieceClick={handlePieceClick}
-                onPickMove={(move) => handlePickMove(move, true)}
-                onClearSelection={() => setSelectedPieceIndex(null)}
+                onPieceSelect={handlePieceSelect}
+                onPickMove={handlePickMove}
+                onEscape={handleBoardEscape}
+                onClearSelection={handleClearSelection}
                 onPieceAnimChange={handlePieceAnimChange}
                 onCaptureBurst={() => playSound('capture')}
                 easyRollActive={easyRollActive}
                 onEasyRoll={handleRoll}
                 easyPieceHit={settings.easyRoll}
+                focusToken={pieceFocusToken}
+                keyboardAssist={keyboardAssist}
               />
               <div className="board-dice" aria-label="Player dice">
                 {CORNER_SEATS.map((seat) => renderSeatDice(seat))}
               </div>
+              {keyboardAssist ? <KeyboardAssistHints /> : null}
               {finishBurst ? (
                 <FinishFireworks
                   key={finishBurst.id}

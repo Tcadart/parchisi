@@ -1,7 +1,9 @@
 import {
+  useEffect,
   useId,
   useRef,
   useState,
+  type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent,
   type ReactNode,
 } from 'react'
@@ -23,6 +25,21 @@ type DragState = {
   originY: number
 }
 
+const FOCUSABLE_SELECTOR = [
+  'a[href]',
+  'button:not([disabled])',
+  'input:not([disabled])',
+  'select:not([disabled])',
+  'textarea:not([disabled])',
+  '[tabindex]:not([tabindex="-1"])',
+].join(',')
+
+function listFocusable(root: HTMLElement): HTMLElement[] {
+  return [...root.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)].filter(
+    (el) => !el.hasAttribute('disabled') && el.tabIndex !== -1,
+  )
+}
+
 export default function DialogWindow({
   title,
   titleId: titleIdProp,
@@ -33,9 +50,57 @@ export default function DialogWindow({
 }: Props) {
   const autoId = useId()
   const titleId = titleIdProp ?? autoId
+  const dialogRef = useRef<HTMLDivElement>(null)
+  const closeBtnRef = useRef<HTMLButtonElement>(null)
+  const previousFocusRef = useRef<HTMLElement | null>(null)
+  const onCloseRef = useRef(onClose)
+  onCloseRef.current = onClose
   const dragRef = useRef<DragState | null>(null)
   const [offset, setOffset] = useState({ x: 0, y: 0 })
   const [dragging, setDragging] = useState(false)
+
+  useEffect(() => {
+    previousFocusRef.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null
+    closeBtnRef.current?.focus()
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        onCloseRef.current()
+      }
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      previousFocusRef.current?.focus?.()
+    }
+  }, [])
+
+  function onDialogKeyDown(e: ReactKeyboardEvent<HTMLDivElement>) {
+    if (e.key !== 'Tab') return
+    const root = dialogRef.current
+    if (!root) return
+    const focusable = listFocusable(root)
+    if (focusable.length === 0) {
+      e.preventDefault()
+      return
+    }
+    const first = focusable[0]
+    const last = focusable[focusable.length - 1]
+    const active = document.activeElement
+    if (e.shiftKey) {
+      if (active === first || !root.contains(active)) {
+        e.preventDefault()
+        last.focus()
+      }
+    } else if (active === last) {
+      e.preventDefault()
+      first.focus()
+    }
+  }
 
   function onHeaderPointerDown(e: PointerEvent<HTMLDivElement>) {
     if (e.button !== 0) return
@@ -83,6 +148,7 @@ export default function DialogWindow({
       onClick={onClose}
     >
       <div
+        ref={dialogRef}
         className={dialogClass}
         role="dialog"
         aria-modal="true"
@@ -90,6 +156,7 @@ export default function DialogWindow({
         style={{ transform: `translate(${offset.x}px, ${offset.y}px)` }}
         data-dragging={dragging ? 'true' : undefined}
         onClick={(e) => e.stopPropagation()}
+        onKeyDown={onDialogKeyDown}
       >
         <div
           className="settings-dialog-header"
@@ -102,6 +169,7 @@ export default function DialogWindow({
             {title}
           </h2>
           <button
+            ref={closeBtnRef}
             type="button"
             className="settings-close-btn"
             onClick={onClose}

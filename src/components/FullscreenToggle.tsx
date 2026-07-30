@@ -1,49 +1,12 @@
 import { useEffect, useState } from 'react'
-
-type DocFs = Document & {
-  webkitFullscreenElement?: Element | null
-  webkitExitFullscreen?: () => Promise<void> | void
-  webkitExitFullScreen?: () => Promise<void> | void
-}
-
-type ElFs = HTMLElement & {
-  webkitRequestFullscreen?: () => Promise<void> | void
-  webkitRequestFullScreen?: () => Promise<void> | void
-}
-
-function fullscreenElement(): Element | null {
-  const doc = document as DocFs
-  return document.fullscreenElement ?? doc.webkitFullscreenElement ?? null
-}
-
-function canRequestFullscreen(): boolean {
-  const el = document.documentElement as ElFs
-  return Boolean(
-    el.requestFullscreen ??
-      el.webkitRequestFullscreen ??
-      el.webkitRequestFullScreen,
-  )
-}
-
-async function enterFullscreen(): Promise<void> {
-  const el = document.documentElement as ElFs
-  if (el.requestFullscreen) {
-    await el.requestFullscreen()
-    return
-  }
-  const legacy = el.webkitRequestFullscreen ?? el.webkitRequestFullScreen
-  if (legacy) await legacy.call(el)
-}
-
-async function exitFullscreen(): Promise<void> {
-  const doc = document as DocFs
-  if (document.exitFullscreen) {
-    await document.exitFullscreen()
-    return
-  }
-  const legacy = doc.webkitExitFullscreen ?? doc.webkitExitFullScreen
-  if (legacy) await legacy.call(doc)
-}
+import {
+  canRequestFullscreen,
+  enterFullscreen,
+  exitFullscreen,
+  fullscreenElement,
+  isTypingTarget,
+  toggleFullscreen,
+} from '../game/fullscreen'
 
 export default function FullscreenToggle() {
   const [active, setActive] = useState(false)
@@ -62,6 +25,19 @@ export default function FullscreenToggle() {
     }
   }, [])
 
+  useEffect(() => {
+    if (!supported) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'f' && event.key !== 'F') return
+      if (event.metaKey || event.ctrlKey || event.altKey) return
+      if (isTypingTarget(event.target)) return
+      event.preventDefault()
+      void toggleFullscreen()
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [supported])
+
   if (!supported) return null
 
   return (
@@ -73,6 +49,7 @@ export default function FullscreenToggle() {
       }}
       aria-label={active ? 'Exit fullscreen' : 'Enter fullscreen'}
       aria-pressed={active}
+      title="Fullscreen (F)"
     >
       <svg
         className="settings-cog-icon"

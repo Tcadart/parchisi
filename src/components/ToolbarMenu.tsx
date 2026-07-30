@@ -2,6 +2,8 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 
 type Props = {
   canLeave: boolean
+  /** Bump to focus the menu trigger (keyboard realm swap). */
+  focusToken?: number
   onRules: () => void
   onSettings: () => void
   onAbout: () => void
@@ -24,6 +26,7 @@ function MenuIcon({ children }: { children: ReactNode }) {
 
 export default function ToolbarMenu({
   canLeave,
+  focusToken = 0,
   onRules,
   onSettings,
   onAbout,
@@ -31,7 +34,13 @@ export default function ToolbarMenu({
 }: Props) {
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
   const menuId = useId()
+
+  useEffect(() => {
+    if (focusToken === 0) return
+    triggerRef.current?.focus({ preventScroll: true })
+  }, [focusToken])
 
   useEffect(() => {
     if (!open) return
@@ -61,6 +70,7 @@ export default function ToolbarMenu({
   return (
     <div className="toolbar-menu" ref={rootRef}>
       <button
+        ref={triggerRef}
         type="button"
         className="settings-cog-btn"
         aria-label="Menu"

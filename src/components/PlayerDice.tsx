@@ -1,4 +1,4 @@
-import { useEffect, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import type { PlayerColor } from '../game/constants'
 import type { HomeSeat } from '../game/homeSeats'
 import {
@@ -48,6 +48,8 @@ type Props = {
   allowRoll: boolean
   /** Bump to pulse the doubles badge (3rd-doubles penalty beat). */
   doublesBadgeFlashId?: number
+  /** Bump when this seat should take keyboard focus to roll. */
+  rollFocusToken?: number
   onRoll: () => void
 }
 
@@ -115,8 +117,10 @@ export default function PlayerDice({
   holdLastRoll = false,
   allowRoll,
   doublesBadgeFlashId = 0,
+  rollFocusToken = 0,
   onRoll,
 }: Props) {
+  const rowRef = useRef<HTMLDivElement>(null)
   // Roll-prompt look (faces / badges) vs clickability (arrow / button).
   const rollPrompt =
     !finished &&
@@ -125,6 +129,11 @@ export default function PlayerDice({
     !isRolling &&
     !holdLastRoll
   const canRoll = rollPrompt && allowRoll
+
+  useEffect(() => {
+    if (!canRoll || rollFocusToken === 0) return
+    rowRef.current?.focus({ preventScroll: true })
+  }, [canRoll, rollFocusToken])
   // Clear prior score → "?" while waiting to roll. Tumble uses lastRoll + CSS.
   const faces: [number | null, number | null] =
     rollPrompt || !lastRoll ? [null, null] : lastRoll
@@ -239,6 +248,7 @@ export default function PlayerDice({
   return (
     <div className={slotClass}>
       <div
+        ref={rowRef}
         className={rowClass}
         onClick={canRoll ? onRoll : undefined}
         onKeyDown={canRoll ? handleRowKeyDown : undefined}
