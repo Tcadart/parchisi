@@ -119,6 +119,26 @@ export default function SettingsBox({ settings, onChange, onClose }: Props) {
             your deck when it is time to roll; pieces are easier to select.
           </p>
         </div>
+
+        <div className="settings-item">
+          <label className="settings-row">
+            <span className="settings-label">Speedfast</span>
+            <input
+              type="checkbox"
+              checked={settings.speedfast}
+              onChange={(e) =>
+                onChange({
+                  ...settings,
+                  speedfast: e.target.checked,
+                })
+              }
+            />
+          </label>
+          <p className="settings-hint">
+            Auto-plays when there is only one legal move. You still roll; waits
+            for a real choice (multiple pieces or die spends).
+          </p>
+        </div>
       </fieldset>
 
       <details className="settings-advanced">

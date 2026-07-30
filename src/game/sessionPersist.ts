@@ -85,6 +85,7 @@ function parseBoardSettings(value: unknown): BoardSettings | null {
     debugMode,
     soundEnabled,
     easyRoll,
+    speedfast,
   } = value
   if (
     !(caseNumbers === 'normal' || caseNumbers === 'multi') ||
@@ -115,6 +116,7 @@ function parseBoardSettings(value: unknown): BoardSettings | null {
   if (debugMode !== undefined && typeof debugMode !== 'boolean') return null
   if (soundEnabled !== undefined && typeof soundEnabled !== 'boolean') return null
   if (easyRoll !== undefined && typeof easyRoll !== 'boolean') return null
+  if (speedfast !== undefined && typeof speedfast !== 'boolean') return null
   return {
     caseNumbers,
     caseNumberShift,
@@ -124,6 +126,7 @@ function parseBoardSettings(value: unknown): BoardSettings | null {
     debugMode: debugMode ?? false,
     soundEnabled: soundEnabled ?? true,
     easyRoll: easyRoll ?? true,
+    speedfast: speedfast ?? false,
   }
 }
 

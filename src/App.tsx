@@ -18,6 +18,7 @@ import {
   firstPlayablePiece,
   markYourTurnAnnounced,
   playablePieceSet,
+  soleUniqueLegalMove,
   uniqueMovesForPiece,
   wasYourTurnAnnounced,
   yourTurnFingerprint,
@@ -368,16 +369,20 @@ function App() {
     return true
   }
 
-  // After roll (or session restore): auto-break / auto-enter when forced.
+  // After roll (or session restore): auto-break / auto-enter when forced;
+  // Speedfast also auto-applies a sole unique legal move (same idle gates).
   useEffect(() => {
     if (!game || game.phase !== 'moving' || isRollingAnim || isPieceAnim) return
     if (isDoublesPenaltyPending(game)) return
     if (resolvingBreakTelegraphRef.current || breakTelegraphPiece !== null)
       return
     if (beginForcedBlockadeBreak(game)) return
-    applyForcedNestExit(game)
+    if (applyForcedNestExit(game)) return
+    if (!settings.speedfast) return
+    const sole = soleUniqueLegalMove(game)
+    if (sole) applyPlayerMove(game, sole)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- run when game/anim flags change
-  }, [game, isRollingAnim, isPieceAnim, breakTelegraphPiece])
+  }, [game, isRollingAnim, isPieceAnim, breakTelegraphPiece, settings.speedfast])
 
   // Session restore: resolve pending 3rd-doubles if idle.
   useEffect(() => {

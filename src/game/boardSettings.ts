@@ -47,6 +47,11 @@ export type BoardSettings = {
    * for a roll), and playable pieces use an expanded selection radius.
    */
   easyRoll: boolean
+  /**
+   * Speedfast: auto-apply when there is exactly one unique legal move.
+   * Human still rolls; does not shorten anim/pause timings. Default off.
+   */
+  speedfast: boolean
 }
 
 export const DEFAULT_BOARD_SETTINGS: BoardSettings = {
@@ -58,6 +63,7 @@ export const DEFAULT_BOARD_SETTINGS: BoardSettings = {
   debugMode: false,
   soundEnabled: true,
   easyRoll: true,
+  speedfast: false,
 }
 
 /** Display label for a physical track cell given the UI shift setting. */

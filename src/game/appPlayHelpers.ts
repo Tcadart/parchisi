@@ -80,3 +80,42 @@ export function playablePieceSet(state: GameState): Set<number> {
 export function firstPlayablePiece(state: GameState): number | null {
   return firstPlayableVisual(state, playablePieceSet(state))
 }
+
+function fromPosKey(
+  state: GameState,
+  playerIndex: number,
+  pieceIndex: number,
+): string {
+  return posKey(state.pieces[playerIndex][pieceIndex])
+}
+
+/**
+ * Speedfast auto-apply candidate:
+ * - one from+value+to outcome (stack piece preference ignored), or
+ * - same origin, all non-capturing spends → largest die.
+ * Else null (wait for human).
+ */
+export function soleUniqueLegalMove(state: GameState): LegalMove | null {
+  const seen = new Map<string, LegalMove>()
+  for (const m of rules.listLegalMoves(state)) {
+    const from = fromPosKey(state, m.playerIndex, m.pieceIndex)
+    const key = `${from}:${m.value}:${posKey(m.to)}`
+    const prev = seen.get(key)
+    if (!prev || m.pieceIndex < prev.pieceIndex) seen.set(key, m)
+  }
+  const collapsed = [...seen.values()]
+  if (collapsed.length === 0) return null
+  if (collapsed.length === 1) return collapsed[0]!
+
+  const fromKeys = new Set(
+    collapsed.map((m) => fromPosKey(state, m.playerIndex, m.pieceIndex)),
+  )
+  if (fromKeys.size !== 1) return null
+  if (collapsed.some((m) => m.captures !== null)) return null
+
+  return collapsed.reduce((best, m) => {
+    if (m.value > best.value) return m
+    if (m.value === best.value && m.pieceIndex < best.pieceIndex) return m
+    return best
+  })
+}

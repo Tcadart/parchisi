@@ -59,6 +59,7 @@ Keep game logic in `src/game/*`. Components should stay presentational + event h
 - **Doubles streak badges** (dice cluster, [`PlayerDice.tsx`](src/components/PlayerDice.tsx)): after 1st doubles → **×1 green**; on each extra-turn roll prompt bump ×N and **keep color**; after that roll → green if not doubles, **orange** at ×2 / **red** at ×3 if doubles. On 3rd doubles: engine leaves `isDoublesPenaltyPending` (App flashes red badge, then `applyDoublesPenalty` → nest). Bonus badges: **+10** blue, **+20** green.
 - Exact count to finish; all 4 pieces finished = win.
 - Home corridor: own pieces may share / pass cells (no home blockades). Capture sends opponent to yard (track only).
+- **Speedfast** (settings, default off): auto-applies when there is exactly one unique legal outcome (same-square stack spends collapse); same-origin multi-die with no captures picks the larger die first; human still rolls; uses the same idle anim/telegraph/pause gates as forced nest/break (does not shorten them).
 
 ## Efficiency (for humans prompting Cursor)
 

@@ -1,0 +1,92 @@
+/** @vitest-environment node */
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  DEFAULT_BOARD_SETTINGS,
+  MIDDLE_SHRINK_MAX,
+} from './boardSettings'
+import {
+  loadSession,
+  saveSession,
+  SESSION_STORAGE_KEY,
+  SESSION_VERSION,
+} from './sessionPersist'
+
+function memoryStorage(): Storage {
+  const map = new Map<string, string>()
+  return {
+    get length() {
+      return map.size
+    },
+    clear: () => map.clear(),
+    getItem: (key) => map.get(key) ?? null,
+    setItem: (key, value) => {
+      map.set(key, String(value))
+    },
+    removeItem: (key) => {
+      map.delete(key)
+    },
+    key: (index) => [...map.keys()][index] ?? null,
+  }
+}
+
+describe('sessionPersist board settings', () => {
+  beforeEach(() => {
+    vi.stubGlobal('localStorage', memoryStorage())
+  })
+
+  it('round-trips full BoardSettings', () => {
+    saveSession({
+      version: SESSION_VERSION,
+      settings: DEFAULT_BOARD_SETTINGS,
+      playerCount: 4,
+      playUntilOneLeft: true,
+      game: null,
+      playerLastRolls: [],
+    })
+    const loaded = loadSession()
+    expect(loaded?.settings).toEqual(DEFAULT_BOARD_SETTINGS)
+  })
+
+  it('defaults optional fields when omitted from stored JSON', () => {
+    localStorage.setItem(
+      SESSION_STORAGE_KEY,
+      JSON.stringify({
+        version: SESSION_VERSION,
+        settings: {
+          caseNumbers: 'normal',
+          caseNumberShift: 1,
+          homeColorCombo: 1,
+          middleShrink: MIDDLE_SHRINK_MAX,
+        },
+        playerCount: 2,
+        playUntilOneLeft: true,
+        game: null,
+        playerLastRolls: [],
+      }),
+    )
+    const loaded = loadSession()
+    expect(loaded?.settings.debugMode).toBe(false)
+    expect(loaded?.settings.soundEnabled).toBe(true)
+    expect(loaded?.settings.easyRoll).toBe(true)
+    expect(loaded?.settings.animationSpeed).toBe(
+      DEFAULT_BOARD_SETTINGS.animationSpeed,
+    )
+    expect(loaded?.settings.speedfast).toBe(false)
+  })
+
+  it('defaults speedfast to false when omitted', () => {
+    expect(DEFAULT_BOARD_SETTINGS.speedfast).toBe(false)
+  })
+
+  it('round-trips speedfast true', () => {
+    saveSession({
+      version: SESSION_VERSION,
+      settings: { ...DEFAULT_BOARD_SETTINGS, speedfast: true },
+      playerCount: 4,
+      playUntilOneLeft: true,
+      game: null,
+      playerLastRolls: [],
+    })
+    expect(loadSession()?.settings.speedfast).toBe(true)
+  })
+})
