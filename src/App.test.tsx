@@ -23,8 +23,17 @@ function memoryStorage(): Storage {
 class FakeAudioContext {
   state = 'running'
   destination = {}
+  currentTime = 0
   resume = vi.fn(async () => undefined)
+  suspend = vi.fn(async () => undefined)
   decodeAudioData = vi.fn(async () => ({} as AudioBuffer))
+  createGain = vi.fn(() => ({
+    gain: {
+      setValueAtTime: vi.fn(),
+      linearRampToValueAtTime: vi.fn(),
+    },
+    connect: vi.fn(),
+  }))
   createBufferSource = vi.fn(() => ({
     connect: vi.fn(),
     start: vi.fn(),

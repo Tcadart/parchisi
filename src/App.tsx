@@ -53,6 +53,42 @@ const ROLL_ANIM_MS = 300
 const UNPLAYABLE_ROLL_PAUSE_MS = 500
 /** Match `.cluster-badge--flash` / piece-playable-flash duration. */
 const DOUBLES_BADGE_FLASH_MS = 400
+/** Survive tab discard/remount so we do not re-play the roll cue. */
+const YOUR_TURN_ANNOUNCED_KEY = 'parcheesi:yourTurnAnnounced'
+
+function yourTurnFingerprint(game: GameState): string {
+  return [
+    game.currentPlayer,
+    game.consecutiveDoubles,
+    game.lastRoll?.[0] ?? '',
+    game.lastRoll?.[1] ?? '',
+    game.finishOrder.join(','),
+  ].join('|')
+}
+
+function clearYourTurnAnnouncement(): void {
+  try {
+    sessionStorage.removeItem(YOUR_TURN_ANNOUNCED_KEY)
+  } catch {
+    /* private mode / blocked storage */
+  }
+}
+
+function wasYourTurnAnnounced(fp: string): boolean {
+  try {
+    return sessionStorage.getItem(YOUR_TURN_ANNOUNCED_KEY) === fp
+  } catch {
+    return false
+  }
+}
+
+function markYourTurnAnnounced(fp: string): void {
+  try {
+    sessionStorage.setItem(YOUR_TURN_ANNOUNCED_KEY, fp)
+  } catch {
+    /* private mode / blocked storage */
+  }
+}
 /** Nest-return glide after 3rd-doubles penalty is applied. */
 const DOUBLES_PENALTY_NEST_MS = 550
 /** Match `broken-blockade.wav` length; auto blockade break moves after the cue. */
@@ -199,16 +235,27 @@ function App() {
     !rollHandoffLock &&
     !debugDiceOpen
 
+  const yourTurnCueKey =
+    needsDiceRoll && game !== null ? yourTurnFingerprint(game) : null
+
   useEffect(() => {
-    if (!needsDiceRoll) return
+    if (!needsDiceRoll || yourTurnCueKey === null) return
     const opportunity = rollOpportunityRef.current
+    const fingerprint = yourTurnCueKey
     const t = window.setTimeout(() => {
       if (playedRollOpportunityRef.current === opportunity) return
+      if (wasYourTurnAnnounced(fingerprint)) {
+        playedRollOpportunityRef.current = opportunity
+        return
+      }
       playedRollOpportunityRef.current = opportunity
+      markYourTurnAnnounced(fingerprint)
+      // Skip cue while backgrounded; mark above so tab reopen does not crack.
+      if (document.visibilityState !== 'visible') return
       playSound('yourTurn')
     }, 120)
     return () => window.clearTimeout(t)
-  }, [needsDiceRoll])
+  }, [needsDiceRoll, yourTurnCueKey])
 
   const {
     keyboardAssist,
@@ -451,6 +498,7 @@ function App() {
     pendingFinishRef.current = null
     setFinishBurst(null)
     setHoldWinScreen(false)
+    clearYourTurnAnnouncement()
     rollOpportunityRef.current += 1
     playedRollOpportunityRef.current = null
     setGame(
@@ -475,6 +523,7 @@ function App() {
     pendingFinishRef.current = null
     setFinishBurst(null)
     setHoldWinScreen(false)
+    clearYourTurnAnnouncement()
     rollOpportunityRef.current += 1
     playedRollOpportunityRef.current = null
     setGame(null)

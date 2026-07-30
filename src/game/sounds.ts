@@ -24,15 +24,34 @@ const SOUND_URLS: Record<SoundId, string> = {
   brokenBlockade: asset('sounds/broken-blockade.wav'),
 }
 
+/** Soften Web Audio start clicks (especially after mobile tab resume). */
+const FADE_IN_SEC = 0.008
+
 let soundEnabled = true
 let lastPlay: { id: SoundId; at: number } | null = null
 let audioCtx: AudioContext | null = null
+let visibilityHooked = false
 const bufferCache = new Map<string, AudioBuffer>()
 const bufferLoading = new Map<string, Promise<AudioBuffer>>()
 
 /** Keep in sync with board settings (`soundEnabled`). */
 export function setSoundEnabled(enabled: boolean): void {
   soundEnabled = enabled
+}
+
+function pageIsHidden(): boolean {
+  return typeof document !== 'undefined' && document.visibilityState === 'hidden'
+}
+
+function hookVisibilitySuspend(): void {
+  if (visibilityHooked || typeof document === 'undefined') return
+  visibilityHooked = true
+  document.addEventListener('visibilitychange', () => {
+    if (!audioCtx) return
+    if (document.visibilityState === 'hidden' && audioCtx.state === 'running') {
+      void audioCtx.suspend()
+    }
+  })
 }
 
 /** Resume (or create) AudioContext during a user gesture so delayed SFX can play. */
@@ -43,6 +62,7 @@ function unlockAudioContext(): AudioContext | null {
       .webkitAudioContext
   if (!AC) return null
   if (!audioCtx) audioCtx = new AC()
+  hookVisibilitySuspend()
   if (audioCtx.state === 'suspended') void audioCtx.resume()
   return audioCtx
 }
@@ -82,9 +102,23 @@ function playViaElement(url: string): void {
   })
 }
 
+function startBuffer(ctx: AudioContext, buffer: AudioBuffer): void {
+  const src = ctx.createBufferSource()
+  src.buffer = buffer
+  const gain = ctx.createGain()
+  const t0 = ctx.currentTime
+  gain.gain.setValueAtTime(0, t0)
+  gain.gain.linearRampToValueAtTime(1, t0 + FADE_IN_SEC)
+  src.connect(gain)
+  gain.connect(ctx.destination)
+  src.start()
+}
+
 /** Play a one-shot SFX when sound is enabled. Overlaps are allowed. */
 export function playSound(id: SoundId): void {
   if (!soundEnabled) return
+  // Avoid cracks / delayed cues when the phone tab is backgrounded.
+  if (pageIsHidden()) return
   // Collapse Strict Mode’s double effect invoke in dev.
   const now = performance.now()
   if (lastPlay && lastPlay.id === id && now - lastPlay.at < 50) return
@@ -99,13 +133,13 @@ export function playSound(id: SoundId): void {
 
   void loadBuffer(ctx, url)
     .then(async (buffer) => {
+      if (pageIsHidden()) return
       if (ctx.state === 'suspended') await ctx.resume()
-      const src = ctx.createBufferSource()
-      src.buffer = buffer
-      src.connect(ctx.destination)
-      src.start()
+      if (pageIsHidden()) return
+      startBuffer(ctx, buffer)
     })
     .catch(() => {
+      if (pageIsHidden()) return
       playViaElement(url)
     })
 }
