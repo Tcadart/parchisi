@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import DialogWindow from './DialogWindow'
 import DieFace from './DieFace'
 
 const DIE_FACES = [1, 2, 3, 4, 5, 6] as const
@@ -38,81 +39,61 @@ export default function DebugDicePicker({ onConfirm, onCancel }: Props) {
   }
 
   return (
-    <div
-      className="settings-overlay"
-      role="presentation"
-      onClick={onCancel}
+    <DialogWindow
+      title="Debug dice"
+      titleId="debug-dice-title"
+      className="debug-dice-dialog"
+      onClose={onCancel}
+      closeLabel="Cancel debug roll"
     >
-      <div
-        className="settings-dialog debug-dice-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="debug-dice-title"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="settings-dialog-header">
-          <h2 id="debug-dice-title" className="settings-dialog-title">
-            Debug dice
-          </h2>
-          <button
-            type="button"
-            className="settings-close-btn"
-            onClick={onCancel}
-            aria-label="Cancel debug roll"
+      <p className="settings-hint">
+        Pick both faces to roll now. Leave any blank and press Roll for
+        random.
+      </p>
+
+      <div className="debug-dice-rows">
+        {([0, 1] as const).map((slot) => (
+          <div
+            key={slot}
+            className="debug-dice-row"
+            role="group"
+            aria-label={`Die ${slot + 1}`}
           >
-            ×
-          </button>
-        </div>
-
-        <p className="settings-hint">
-          Pick both faces to roll now. Leave any blank and press Roll for
-          random.
-        </p>
-
-        <div className="debug-dice-rows">
-          {([0, 1] as const).map((slot) => (
-            <div
-              key={slot}
-              className="debug-dice-row"
-              role="group"
-              aria-label={`Die ${slot + 1}`}
-            >
-              {DIE_FACES.map((face) => {
-                const isSelected = selected[slot] === face
-                return (
-                  <button
-                    key={face}
-                    type="button"
-                    className={
-                      isSelected
-                        ? 'debug-die-pick debug-die-pick--selected'
-                        : 'debug-die-pick'
-                    }
-                    aria-pressed={isSelected}
-                    aria-label={`Die ${slot + 1}: ${face}`}
-                    onClick={() => pick(slot, face)}
-                  >
-                    <DieFace face={face} aria-hidden />
-                  </button>
-                )
-              })}
-            </div>
-          ))}
-        </div>
-
-        <div className="confirm-actions">
-          <button type="button" className="settings-btn" onClick={onCancel}>
-            Cancel
-          </button>
-          <button
-            type="button"
-            className="play-btn"
-            onClick={() => onConfirm(resolveRoll(selected[0], selected[1]))}
-          >
-            Roll
-          </button>
-        </div>
+            {DIE_FACES.map((face) => {
+              const isSelected = selected[slot] === face
+              return (
+                <button
+                  key={face}
+                  type="button"
+                  className={
+                    isSelected
+                      ? 'debug-die-pick debug-die-pick--selected'
+                      : 'debug-die-pick'
+                  }
+                  aria-pressed={isSelected}
+                  aria-label={`Die ${slot + 1}: ${face}`}
+                  onClick={() => pick(slot, face)}
+                >
+                  <DieFace face={face} aria-hidden />
+                </button>
+              )
+            })}
+          </div>
+        ))}
       </div>
-    </div>
+
+      <div className="confirm-actions">
+        <button type="button" className="settings-btn" onClick={onCancel}>
+          Cancel
+        </button>
+        <button
+          type="button"
+          className="play-btn"
+          onClick={() => onConfirm(resolveRoll(selected[0], selected[1]))}
+        >
+          Roll
+        </button>
+      </div>
+    </DialogWindow>
   )
 }

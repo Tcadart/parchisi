@@ -230,7 +230,7 @@ type Props = {
   onCaptureBurst?: () => void
   /**
    * When true, a board tap (outside pieces) rolls the dice.
-   * Used by the “Disabled people” / easy-roll setting.
+   * Used by Agnès Mode / easy-roll setting.
    */
   easyRollActive?: boolean
   onEasyRoll?: () => void

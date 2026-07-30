@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
+import AboutBox from './components/AboutBox'
+import AppCredit from './components/AppCredit'
 import Board from './components/Board'
 import ClusterStateDebugMenu from './components/ClusterStateDebugMenu'
 import DebugDicePicker from './components/DebugDicePicker'
+import DialogWindow from './components/DialogWindow'
 import FinishFireworks from './components/FinishFireworks'
 import FullscreenToggle from './components/FullscreenToggle'
 import PlayerDice from './components/PlayerDice'
@@ -105,6 +108,7 @@ function App() {
   )
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [rulesOpen, setRulesOpen] = useState(false)
+  const [aboutOpen, setAboutOpen] = useState(false)
   const [quitConfirmOpen, setQuitConfirmOpen] = useState(false)
   const [debugDiceOpen, setDebugDiceOpen] = useState(false)
   const [playerCount, setPlayerCount] = useState<2 | 3 | 4>(
@@ -570,11 +574,14 @@ function App() {
         <FullscreenToggle />
         <ToolbarMenu
           canLeave={playing}
-          onInfos={() => setRulesOpen(true)}
+          onRules={() => setRulesOpen(true)}
           onSettings={() => setSettingsOpen(true)}
+          onAbout={() => setAboutOpen(true)}
           onLeave={() => setQuitConfirmOpen(true)}
         />
       </div>
+
+      <AppCredit />
 
       <h1>Parchisi</h1>
 
@@ -650,6 +657,10 @@ function App() {
         />
       ) : null}
 
+      {aboutOpen ? (
+        <AboutBox onClose={() => setAboutOpen(false)} />
+      ) : null}
+
       {settings.debugMode ? <ClusterStateDebugMenu /> : null}
 
       {debugDiceOpen ? (
@@ -660,38 +671,28 @@ function App() {
       ) : null}
 
       {quitConfirmOpen ? (
-        <div
-          className="settings-overlay"
-          role="presentation"
-          onClick={() => setQuitConfirmOpen(false)}
+        <DialogWindow
+          title="Quit to setup?"
+          titleId="quit-confirm-title"
+          onClose={() => setQuitConfirmOpen(false)}
+          closeLabel="Cancel quit"
         >
-          <div
-            className="settings-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="quit-confirm-title"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2 id="quit-confirm-title" className="settings-dialog-title">
-              Quit to setup?
-            </h2>
-            <p className="confirm-message">
-              The current game will be lost if you continue.
-            </p>
-            <div className="confirm-actions">
-              <button
-                type="button"
-                className="settings-btn"
-                onClick={() => setQuitConfirmOpen(false)}
-              >
-                Cancel
-              </button>
-              <button type="button" className="play-btn" onClick={newGame}>
-                Quit
-              </button>
-            </div>
+          <p className="confirm-message">
+            The current game will be lost if you continue.
+          </p>
+          <div className="confirm-actions">
+            <button
+              type="button"
+              className="settings-btn"
+              onClick={() => setQuitConfirmOpen(false)}
+            >
+              Cancel
+            </button>
+            <button type="button" className="play-btn" onClick={newGame}>
+              Quit
+            </button>
           </div>
-        </div>
+        </DialogWindow>
       ) : null}
     </div>
   )

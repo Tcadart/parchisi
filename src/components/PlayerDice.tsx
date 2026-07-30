@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type KeyboardEvent } from 'react'
 import type { PlayerColor } from '../game/constants'
 import type { HomeSeat } from '../game/homeSeats'
 import {
@@ -216,15 +216,40 @@ export default function PlayerDice({
 
   const bubbleClass = [
     'dice-bubble',
-    canRoll ? 'dice-bubble--rollable' : '',
     rollPrompt ? 'dice-bubble--roll-prompt' : '',
   ]
     .filter(Boolean)
     .join(' ')
 
+  const rowClass = [
+    'player-dice-row',
+    canRoll ? 'player-dice-row--rollable' : '',
+  ]
+    .filter(Boolean)
+    .join(' ')
+
+  function handleRowKeyDown(e: KeyboardEvent<HTMLDivElement>) {
+    if (!canRoll) return
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault()
+      onRoll()
+    }
+  }
+
   return (
     <div className={slotClass}>
-      <div className="player-dice-row">
+      <div
+        className={rowClass}
+        onClick={canRoll ? onRoll : undefined}
+        onKeyDown={canRoll ? handleRowKeyDown : undefined}
+        role={canRoll ? 'button' : undefined}
+        tabIndex={canRoll ? 0 : undefined}
+        aria-label={
+          canRoll
+            ? `Player ${playerNumber}: roll dice`
+            : `Player ${playerNumber} dice`
+        }
+      >
         {/* Keep main in layout when finished so the desk size/position stay fixed. */}
         <div className="player-dice-main" aria-hidden={finished}>
           <div className="dice-bubble-wrap">
@@ -254,18 +279,7 @@ export default function PlayerDice({
                 paintOrder="stroke fill"
               />
             </svg>
-            <button
-              type="button"
-              className={bubbleClass}
-              onClick={canRoll ? onRoll : undefined}
-              disabled={!canRoll}
-              tabIndex={finished ? -1 : undefined}
-              aria-label={
-                canRoll
-                  ? `Player ${playerNumber}: roll dice`
-                  : `Player ${playerNumber} dice`
-              }
-            >
+            <div className={bubbleClass}>
               <div className="dice-faces">
                 <DieFace
                   face={faces[0]}
@@ -292,7 +306,7 @@ export default function PlayerDice({
                   tumbling={isRolling}
                 />
               </div>
-            </button>
+            </div>
           </div>
 
           <div

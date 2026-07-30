@@ -29,6 +29,7 @@ export type BoardSettings = {
   /**
    * How much to shrink the center goal square (0…MIDDLE_SHRINK_MAX).
    * 0 keeps the current layout; higher values enlarge track cases.
+   * Settings UI shows the inverse as a percent (default max → 0%).
    */
   middleShrink: number
   /**
@@ -41,8 +42,8 @@ export type BoardSettings = {
   /** When true, play game sound effects. */
   soundEnabled: boolean
   /**
+   * Agnès Mode: larger roll hit target for bigger fingers.
    * When true, tapping anywhere on the board rolls (while waiting for a roll).
-   * Larger hit target for easier motor access.
    */
   easyRoll: boolean
 }

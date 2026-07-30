@@ -2,8 +2,9 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 
 type Props = {
   canLeave: boolean
-  onInfos: () => void
+  onRules: () => void
   onSettings: () => void
+  onAbout: () => void
   onLeave: () => void
 }
 
@@ -23,8 +24,9 @@ function MenuIcon({ children }: { children: ReactNode }) {
 
 export default function ToolbarMenu({
   canLeave,
-  onInfos,
+  onRules,
   onSettings,
+  onAbout,
   onLeave,
 }: Props) {
   const [open, setOpen] = useState(false)
@@ -92,7 +94,7 @@ export default function ToolbarMenu({
             type="button"
             className="toolbar-menu-item"
             role="menuitem"
-            onClick={() => run(onInfos)}
+            onClick={() => run(onRules)}
           >
             <MenuIcon>
               <path
@@ -100,7 +102,7 @@ export default function ToolbarMenu({
                 d="M11 7h2v2h-2V7Zm0 4h2v6h-2v-6Zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2Zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8Z"
               />
             </MenuIcon>
-            Infos
+            Rules
           </button>
           <button
             type="button"
@@ -115,6 +117,20 @@ export default function ToolbarMenu({
               />
             </MenuIcon>
             Settings
+          </button>
+          <button
+            type="button"
+            className="toolbar-menu-item"
+            role="menuitem"
+            onClick={() => run(onAbout)}
+          >
+            <MenuIcon>
+              <path
+                fill="currentColor"
+                d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 15h-2v-6h2v6Zm0-8h-2V7h2v2Z"
+              />
+            </MenuIcon>
+            About
           </button>
           {canLeave ? (
             <button

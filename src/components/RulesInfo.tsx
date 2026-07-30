@@ -6,6 +6,7 @@ import {
   type RulesAsset,
   type RulesDoc,
 } from '../game/rulesDocs'
+import DialogWindow from './DialogWindow'
 
 type Props = {
   variantId?: VariantId
@@ -46,58 +47,38 @@ export default function RulesInfo({
   }, [variantId])
 
   return (
-    <div
-      className="settings-overlay"
-      role="presentation"
-      onClick={onClose}
+    <DialogWindow
+      title={doc?.title ?? 'Rules'}
+      titleId="rules-title"
+      className="rules-dialog"
+      onClose={onClose}
+      closeLabel="Close rules"
     >
-      <div
-        className="settings-dialog rules-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="rules-title"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="settings-dialog-header">
-          <h2 id="rules-title" className="settings-dialog-title">
-            {doc?.title ?? 'Rules'}
-          </h2>
-          <button
-            type="button"
-            className="settings-close-btn"
-            onClick={onClose}
-            aria-label="Close rules"
-          >
-            ×
-          </button>
+      {error ? (
+        <p className="rules-status rules-status--error">{error}</p>
+      ) : doc === null ? (
+        <p className="rules-status">Loading rules…</p>
+      ) : (
+        <div className="rules-body">
+          {doc.subtitle ? (
+            <p className="rules-subtitle">{doc.subtitle}</p>
+          ) : null}
+          {doc.sections.map((section) => (
+            <section key={section.heading} className="rules-section">
+              <h3 className="rules-section-heading">{section.heading}</h3>
+              <ul className="rules-list">
+                {section.items.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </section>
+          ))}
         </div>
+      )}
 
-        {error ? (
-          <p className="rules-status rules-status--error">{error}</p>
-        ) : doc === null ? (
-          <p className="rules-status">Loading rules…</p>
-        ) : (
-          <div className="rules-body">
-            {doc.subtitle ? (
-              <p className="rules-subtitle">{doc.subtitle}</p>
-            ) : null}
-            {doc.sections.map((section) => (
-              <section key={section.heading} className="rules-section">
-                <h3 className="rules-section-heading">{section.heading}</h3>
-                <ul className="rules-list">
-                  {section.items.map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
-              </section>
-            ))}
-          </div>
-        )}
-
-        <button type="button" className="play-btn settings-done-btn" onClick={onClose}>
-          Done
-        </button>
-      </div>
-    </div>
+      <button type="button" className="play-btn settings-done-btn" onClick={onClose}>
+        Done
+      </button>
+    </DialogWindow>
   )
 }
