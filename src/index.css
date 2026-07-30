@@ -399,8 +399,8 @@ h1 {
   inset: 0;
   z-index: 20;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  align-items: safe center;
+  justify-content: safe center;
   padding:
     max(1rem, var(--safe-top))
     max(1rem, var(--safe-right))
@@ -416,6 +416,7 @@ h1 {
   flex-direction: column;
   gap: 1.1rem;
   width: min(92vw, 360px);
+  max-height: min(88vh, 720px);
   padding: 1.15rem 1.2rem 1.25rem;
   border: 1px solid color-mix(in srgb, var(--ink) 28%, transparent);
   border-radius: 12px;
@@ -427,6 +428,16 @@ h1 {
     ),
     color-mix(in srgb, var(--bg) 90%, #0f1a0f);
   box-shadow: 0 16px 48px rgb(0 0 0 / 45%);
+}
+
+.settings-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  overflow: auto;
+  min-height: 0;
+  flex: 1 1 auto;
+  padding-right: 0.15rem;
 }
 
 .settings-dialog-header {
