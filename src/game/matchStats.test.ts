@@ -8,12 +8,16 @@ import {
   FAIRNESS_MIN_ROLLS,
   fairnessSummary,
   finishedCount,
+  formatPlayTime,
+  matchGlobalTotals,
+  matchTurnsPlayed,
   parseMatchStats,
   pieceProgress,
   PIECE_PROGRESS_MAX,
   PLAYER_PROGRESS_MAX,
   playerProgressPercent,
   playerProgressScore,
+  rankPlayersByProgress,
   recordCapture,
   recordNestReturn,
   recordRoll,
@@ -78,13 +82,21 @@ describe('matchStats record helpers', () => {
     expect(stats.players[0]!.rolls).toBe(1)
     expect(stats.players[0]!.doubles).toBe(1)
     expect(stats.players[0]!.faceCounts[4]).toBe(2)
+    expect(stats.players[0]!.doublesFaceCounts[4]).toBe(1)
+    expect(stats.players[0]!.doublesFaceCounts[0]).toBe(0)
+
+    stats = recordRoll(stats, 0, [1, 2])
+    expect(stats.players[0]!.doublesFaceCounts[4]).toBe(1)
+    expect(stats.players[0]!.doubles).toBe(1)
 
     stats = recordCapture(stats, 0, 1)
     expect(stats.players[0]!.eaten).toBe(1)
-    expect(stats.players[1]!.nestReturns).toBe(1)
+    expect(stats.players[1]!.lost).toBe(1)
+    expect(stats.players[1]!.nestReturns).toBe(0)
 
     stats = recordNestReturn(stats, 1)
-    expect(stats.players[1]!.nestReturns).toBe(2)
+    expect(stats.players[1]!.nestReturns).toBe(1)
+    expect(stats.players[1]!.lost).toBe(1)
   })
 
   it('ignores invalid roll faces', () => {
@@ -130,9 +142,82 @@ describe('matchStats fairness', () => {
 
 describe('parseMatchStats', () => {
   it('defaults when missing and round-trips valid data', () => {
-    expect(parseMatchStats(undefined, 3)).toEqual(emptyMatchStats(3))
+    const parsedEmpty = parseMatchStats(undefined, 3)
+    expect(parsedEmpty).not.toBeNull()
+    expect(parsedEmpty!.players).toEqual(emptyMatchStats(3).players)
+    expect(typeof parsedEmpty!.startedAt).toBe('number')
     const stats = recordCapture(emptyMatchStats(2), 0, 1)
     expect(parseMatchStats(stats, 2)).toEqual(stats)
     expect(parseMatchStats({ players: [] }, 2)).toBeNull()
+  })
+
+  it('fills doublesFaceCounts and lost when absent from older sessions', () => {
+    const legacy = {
+      players: [
+        {
+          eaten: 0,
+          nestReturns: 0,
+          faceCounts: [0, 0, 0, 0, 2, 0],
+          rolls: 1,
+          doubles: 1,
+        },
+      ],
+    }
+    const parsed = parseMatchStats(legacy, 1)
+    expect(parsed).not.toBeNull()
+    expect(parsed!.players[0]!.doublesFaceCounts).toEqual([0, 0, 0, 0, 0, 0])
+    expect(parsed!.players[0]!.lost).toBe(0)
+    expect(typeof parsed!.startedAt).toBe('number')
+  })
+})
+
+describe('match overview helpers', () => {
+  it('sums turns and global totals', () => {
+    let stats = emptyMatchStats(2)
+    stats = recordRoll(stats, 0, [2, 6])
+    stats = recordRoll(stats, 1, [3, 3])
+    stats = recordCapture(stats, 0, 1)
+    stats = recordNestReturn(stats, 1)
+    expect(matchTurnsPlayed(stats)).toBe(2)
+    expect(matchGlobalTotals(stats)).toEqual({
+      eaten: 1,
+      lost: 1,
+      nestReturns: 1,
+    })
+  })
+
+  it('preserves startedAt across record helpers', () => {
+    const stats = emptyMatchStats(1)
+    const startedAt = stats.startedAt
+    const next = recordRoll(stats, 0, [1, 2])
+    expect(next.startedAt).toBe(startedAt)
+  })
+
+  it('formats play time', () => {
+    expect(formatPlayTime(5_000)).toBe('5s')
+    expect(formatPlayTime(65_000)).toBe('1m 05s')
+    expect(formatPlayTime(3_665_000)).toBe('1h 01m 05s')
+  })
+
+  it('ranks players by progress with ties', () => {
+    const seats = ['se', 'nw'] as const
+    const pieces = [
+      [
+        { kind: 'finished' as const },
+        { kind: 'finished' as const },
+        { kind: 'finished' as const },
+        { kind: 'finished' as const },
+      ],
+      [
+        { kind: 'finished' as const },
+        { kind: 'finished' as const },
+        { kind: 'finished' as const },
+        { kind: 'finished' as const },
+      ],
+    ]
+    const ranks = rankPlayersByProgress([...seats], pieces)
+    expect(ranks[0]!.rank).toBe(1)
+    expect(ranks[1]!.rank).toBe(1)
+    expect(ranks[0]!.progress).toBe(100)
   })
 })

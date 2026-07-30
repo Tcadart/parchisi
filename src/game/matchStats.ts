@@ -24,10 +24,14 @@ export type FaceCounts = [number, number, number, number, number, number]
 export type PlayerMatchStats = {
   /** Captures this seat caused. */
   eaten: number
-  /** Times this seat's pieces returned to nest (captured or doubles penalty). */
+  /** Times this seat's pieces were captured by an opponent. */
+  lost: number
+  /** Times this seat's pieces returned to nest from a 3-doubles penalty. */
   nestReturns: number
   /** Counts for faces 1..6 (index 0 = face 1). */
   faceCounts: FaceCounts
+  /** Counts for doubles of each face 1..6 (index 0 = 1-1 rolls). */
+  doublesFaceCounts: FaceCounts
   /** Number of two-dice rolls recorded. */
   rolls: number
   /** Rolls that were doubles. */
@@ -36,6 +40,8 @@ export type PlayerMatchStats = {
 
 export type MatchStats = {
   players: PlayerMatchStats[]
+  /** Wall-clock ms when the match started (`Date.now()`). */
+  startedAt: number
 }
 
 export type FairnessLabel = 'tooFew' | 'balanced' | 'skewed'
@@ -52,6 +58,18 @@ export type FairnessSummary = {
   expectedPerFace: number
 }
 
+export type MatchGlobalTotals = {
+  eaten: number
+  lost: number
+  nestReturns: number
+}
+
+export type PlayerRankRow = {
+  playerIndex: number
+  rank: number
+  progress: number
+}
+
 function emptyFaceCounts(): FaceCounts {
   return [0, 0, 0, 0, 0, 0]
 }
@@ -59,8 +77,10 @@ function emptyFaceCounts(): FaceCounts {
 export function emptyPlayerStats(): PlayerMatchStats {
   return {
     eaten: 0,
+    lost: 0,
     nestReturns: 0,
     faceCounts: emptyFaceCounts(),
+    doublesFaceCounts: emptyFaceCounts(),
     rolls: 0,
     doubles: 0,
   }
@@ -69,14 +89,17 @@ export function emptyPlayerStats(): PlayerMatchStats {
 export function emptyMatchStats(playerCount: number): MatchStats {
   return {
     players: Array.from({ length: playerCount }, () => emptyPlayerStats()),
+    startedAt: Date.now(),
   }
 }
 
 function clonePlayer(p: PlayerMatchStats): PlayerMatchStats {
   return {
     eaten: p.eaten,
+    lost: p.lost,
     nestReturns: p.nestReturns,
     faceCounts: [...p.faceCounts] as FaceCounts,
+    doublesFaceCounts: [...p.doublesFaceCounts] as FaceCounts,
     rolls: p.rolls,
     doubles: p.doubles,
   }
@@ -90,7 +113,7 @@ function withPlayer(
   if (playerIndex < 0 || playerIndex >= stats.players.length) return stats
   const players = stats.players.map(clonePlayer)
   players[playerIndex] = update(players[playerIndex]!)
-  return { players }
+  return { ...stats, players }
 }
 
 /** Record one committed two-dice roll for a seat. */
@@ -105,16 +128,22 @@ export function recordRoll(
     const faceCounts = [...p.faceCounts] as FaceCounts
     faceCounts[a - 1]! += 1
     faceCounts[b - 1]! += 1
+    const doublesFaceCounts = [...p.doublesFaceCounts] as FaceCounts
+    const isDoubles = a === b
+    if (isDoubles) {
+      doublesFaceCounts[a - 1]! += 1
+    }
     return {
       ...p,
       faceCounts,
+      doublesFaceCounts,
       rolls: p.rolls + 1,
-      doubles: p.doubles + (a === b ? 1 : 0),
+      doubles: p.doubles + (isDoubles ? 1 : 0),
     }
   })
 }
 
-/** Record a capture: eater gains eaten, victim gains nest return. */
+/** Record a capture: eater gains eaten, victim gains lost. */
 export function recordCapture(
   stats: MatchStats,
   eaterIndex: number,
@@ -126,12 +155,12 @@ export function recordCapture(
   }))
   next = withPlayer(next, victimIndex, (p) => ({
     ...p,
-    nestReturns: p.nestReturns + 1,
+    lost: p.lost + 1,
   }))
   return next
 }
 
-/** Record one piece sent to nest (e.g. doubles penalty). */
+/** Record one piece sent to nest from a 3-doubles penalty. */
 export function recordNestReturn(
   stats: MatchStats,
   playerIndex: number,
@@ -194,6 +223,59 @@ export function finishedCount(
   return playerPieces.filter((p) => p.kind === 'finished').length
 }
 
+/** Total committed rolls across seats (each roll is one turn). */
+export function matchTurnsPlayed(stats: MatchStats): number {
+  return stats.players.reduce((sum, p) => sum + p.rolls, 0)
+}
+
+export function matchGlobalTotals(stats: MatchStats): MatchGlobalTotals {
+  return stats.players.reduce(
+    (acc, p) => ({
+      eaten: acc.eaten + p.eaten,
+      lost: acc.lost + p.lost,
+      nestReturns: acc.nestReturns + p.nestReturns,
+    }),
+    { eaten: 0, lost: 0, nestReturns: 0 },
+  )
+}
+
+/** Rank seats by progress % (ties share place; next place skips). */
+export function rankPlayersByProgress(
+  seats: HomeSeat[],
+  pieces: PiecePos[][],
+): PlayerRankRow[] {
+  const rows = seats.map((_, playerIndex) => ({
+    playerIndex,
+    progress: playerProgressPercent(seats, pieces, playerIndex),
+  }))
+  rows.sort((a, b) => {
+    if (b.progress !== a.progress) return b.progress - a.progress
+    return a.playerIndex - b.playerIndex
+  })
+  let rank = 1
+  return rows.map((row, i) => {
+    if (i > 0 && row.progress < rows[i - 1]!.progress) {
+      rank = i + 1
+    }
+    return { ...row, rank }
+  })
+}
+
+/** Format elapsed match time for the stats panel. */
+export function formatPlayTime(elapsedMs: number): string {
+  const totalSec = Math.max(0, Math.floor(elapsedMs / 1000))
+  const hours = Math.floor(totalSec / 3600)
+  const minutes = Math.floor((totalSec % 3600) / 60)
+  const seconds = totalSec % 60
+  if (hours > 0) {
+    return `${hours}h ${String(minutes).padStart(2, '0')}m ${String(seconds).padStart(2, '0')}s`
+  }
+  if (minutes > 0) {
+    return `${minutes}m ${String(seconds).padStart(2, '0')}s`
+  }
+  return `${seconds}s`
+}
+
 export function fairnessSummary(player: PlayerMatchStats): FairnessSummary {
   const expectedDoublesRate = 1 / 6
   if (player.rolls === 0) {
@@ -239,7 +321,10 @@ function isFaceCounts(value: unknown): value is FaceCounts {
   )
 }
 
-function isPlayerMatchStats(value: unknown): value is PlayerMatchStats {
+function isPlayerMatchStatsBase(value: unknown): value is Omit<
+  PlayerMatchStats,
+  'doublesFaceCounts' | 'lost'
+> & { doublesFaceCounts?: FaceCounts; lost?: number } {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
     return false
   }
@@ -248,10 +333,15 @@ function isPlayerMatchStats(value: unknown): value is PlayerMatchStats {
     typeof v.eaten === 'number' &&
     Number.isInteger(v.eaten) &&
     v.eaten >= 0 &&
+    (v.lost === undefined ||
+      (typeof v.lost === 'number' &&
+        Number.isInteger(v.lost) &&
+        v.lost >= 0)) &&
     typeof v.nestReturns === 'number' &&
     Number.isInteger(v.nestReturns) &&
     v.nestReturns >= 0 &&
     isFaceCounts(v.faceCounts) &&
+    (v.doublesFaceCounts === undefined || isFaceCounts(v.doublesFaceCounts)) &&
     typeof v.rolls === 'number' &&
     Number.isInteger(v.rolls) &&
     v.rolls >= 0 &&
@@ -276,12 +366,24 @@ export function parseMatchStats(
   if (typeof value !== 'object' || Array.isArray(value)) return null
   const players = (value as Record<string, unknown>).players
   if (!Array.isArray(players) || players.length !== expectedLength) return null
-  if (!players.every(isPlayerMatchStats)) return null
+  if (!players.every(isPlayerMatchStatsBase)) return null
+  const raw = value as Record<string, unknown>
+  const startedAt =
+    typeof raw.startedAt === 'number' &&
+    Number.isFinite(raw.startedAt) &&
+    raw.startedAt > 0
+      ? raw.startedAt
+      : Date.now()
   return {
+    startedAt,
     players: players.map((p) => ({
       eaten: p.eaten,
+      lost: p.lost ?? 0,
       nestReturns: p.nestReturns,
       faceCounts: [...p.faceCounts] as FaceCounts,
+      doublesFaceCounts: p.doublesFaceCounts
+        ? ([...p.doublesFaceCounts] as FaceCounts)
+        : emptyFaceCounts(),
       rolls: p.rolls,
       doubles: p.doubles,
     })),

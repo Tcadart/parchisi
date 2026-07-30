@@ -144,7 +144,9 @@ describe('sessionPersist board settings', () => {
         playerLastRolls: [null, null],
       }),
     )
-    expect(loadSession()?.matchStats).toEqual(emptyMatchStats(2))
+    const loaded = loadSession()?.matchStats
+    expect(loaded?.players).toEqual(emptyMatchStats(2).players)
+    expect(typeof loaded?.startedAt).toBe('number')
 
     const matchStats = recordCapture(emptyMatchStats(2), 0, 1)
     saveSession({

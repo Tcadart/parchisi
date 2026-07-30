@@ -1,4 +1,5 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { TRACK_LENGTH, type PlayerColor } from '../game/constants'
 import type { HomeSeat } from '../game/homeSeats'
 import {
@@ -6,9 +7,13 @@ import {
   FAIRNESS_MIN_ROLLS,
   fairnessSummary,
   finishedCount,
+  formatPlayTime,
+  matchGlobalTotals,
+  matchTurnsPlayed,
   PIECE_PROGRESS_MAX,
   PLAYER_PROGRESS_MAX,
   playerProgressPercent,
+  rankPlayersByProgress,
   type MatchStats,
 } from '../game/matchStats'
 import type { GameState } from '../game/types'
@@ -34,6 +39,10 @@ function fairnessLabelText(
   }
 }
 
+const POPOVER_GAP_PX = 6
+const POPOVER_VIEW_PAD_PX = 8
+const POPOVER_MAX_WIDTH_PX = 256
+
 function InfoPopover({
   title,
   children,
@@ -42,10 +51,79 @@ function InfoPopover({
   children: string
 }) {
   const [open, setOpen] = useState(false)
+  const [coords, setCoords] = useState<{ top: number; left: number } | null>(
+    null,
+  )
   const popoverId = useId()
+  const rootRef = useRef<HTMLSpanElement>(null)
+  const popoverRef = useRef<HTMLSpanElement>(null)
+
+  useLayoutEffect(() => {
+    if (!open) {
+      setCoords(null)
+      return
+    }
+
+    const place = () => {
+      const anchor = rootRef.current
+      if (!anchor) return
+      const rect = anchor.getBoundingClientRect()
+      const popover = popoverRef.current
+      const width = Math.min(
+        popover?.offsetWidth || POPOVER_MAX_WIDTH_PX,
+        window.innerWidth - POPOVER_VIEW_PAD_PX * 2,
+      )
+      let left = rect.left
+      left = Math.min(
+        left,
+        window.innerWidth - width - POPOVER_VIEW_PAD_PX,
+      )
+      left = Math.max(POPOVER_VIEW_PAD_PX, left)
+      let top = rect.bottom + POPOVER_GAP_PX
+      const height = popover?.offsetHeight ?? 0
+      if (
+        height > 0 &&
+        top + height > window.innerHeight - POPOVER_VIEW_PAD_PX
+      ) {
+        top = Math.max(
+          POPOVER_VIEW_PAD_PX,
+          rect.top - height - POPOVER_GAP_PX,
+        )
+      }
+      setCoords({ top, left })
+    }
+
+    place()
+    window.addEventListener('resize', place)
+    window.addEventListener('scroll', place, true)
+    return () => {
+      window.removeEventListener('resize', place)
+      window.removeEventListener('scroll', place, true)
+    }
+  }, [open, children])
+
+  useEffect(() => {
+    if (!open) return
+
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node
+      if (
+        rootRef.current?.contains(target) ||
+        popoverRef.current?.contains(target)
+      ) {
+        return
+      }
+      setOpen(false)
+    }
+
+    document.addEventListener('pointerdown', onPointerDown)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+    }
+  }, [open])
 
   return (
-    <span className="stats-info">
+    <span className="stats-info" ref={rootRef}>
       <button
         type="button"
         className="stats-info-btn"
@@ -56,11 +134,24 @@ function InfoPopover({
       >
         i
       </button>
-      {open ? (
-        <span id={popoverId} className="stats-info-popover" role="note">
-          {children}
-        </span>
-      ) : null}
+      {open
+        ? createPortal(
+            <span
+              ref={popoverRef}
+              id={popoverId}
+              className="stats-info-popover"
+              role="note"
+              style={
+                coords
+                  ? { top: coords.top, left: coords.left }
+                  : { top: 0, left: 0, visibility: 'hidden' }
+              }
+            >
+              {children}
+            </span>,
+            document.body,
+          )
+        : null}
     </span>
   )
 }
@@ -71,6 +162,17 @@ export default function StatsPanel({
   seatColors,
   onClose,
 }: Props) {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 1000)
+    return () => window.clearInterval(id)
+  }, [])
+
+  const turns = matchTurnsPlayed(matchStats)
+  const playTime = formatPlayTime(now - matchStats.startedAt)
+  const totals = matchGlobalTotals(matchStats)
+  const ranks = rankPlayersByProgress(game.seats, game.pieces)
+
   return (
     <DialogWindow
       title="Match stats"
@@ -81,6 +183,75 @@ export default function StatsPanel({
     >
       <div className="stats-body">
         <p className="stats-hint">Current match only. Resets on New game / Leave.</p>
+
+        <section className="stats-overview" aria-label="Match overview">
+          <dl className="stats-metrics stats-overview-meta">
+            <div className="stats-metric">
+              <dt>Turns</dt>
+              <dd>{turns}</dd>
+            </div>
+            <div className="stats-metric">
+              <dt>Play time</dt>
+              <dd>{playTime}</dd>
+            </div>
+          </dl>
+
+          <div className="stats-overview-block">
+            <h3 className="stats-overview-title">Rank</h3>
+            <ol className="stats-rank-list">
+              {ranks.map((row) => {
+                const seat = game.seats[row.playerIndex]!
+                const color = seatColors[seat]
+                return (
+                  <li key={seat} className="stats-rank-row">
+                    <span className="stats-rank-place">#{row.rank}</span>
+                    <span className={`win-swatch win-swatch--${color}`} />
+                    <span className="stats-rank-name">
+                      Player {row.playerIndex + 1}
+                    </span>
+                    <span className="stats-rank-progress">{row.progress}%</span>
+                    <span
+                      className="stats-progress-bar stats-rank-bar"
+                      role="meter"
+                      aria-valuenow={row.progress}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-label={`Player ${row.playerIndex + 1} progress`}
+                    >
+                      <span
+                        className={`stats-progress-fill stats-progress-fill--${color}`}
+                        style={{ width: `${row.progress}%` }}
+                      />
+                    </span>
+                  </li>
+                )
+              })}
+            </ol>
+          </div>
+
+          <div className="stats-overview-block">
+            <h3 className="stats-overview-title">Match totals</h3>
+            <dl className="stats-metrics">
+              <div className="stats-metric">
+                <dt>Eaten</dt>
+                <dd>{totals.eaten}</dd>
+              </div>
+              <div className="stats-metric">
+                <dt>Was eaten</dt>
+                <dd>{totals.lost}</dd>
+              </div>
+              <div className="stats-metric">
+                <dt>
+                  Return to home
+                  <InfoPopover title="What return to home counts">
+                    Returns caused by triple double dice rolls.
+                  </InfoPopover>
+                </dt>
+                <dd>{totals.nestReturns}</dd>
+              </div>
+            </dl>
+          </div>
+        </section>
 
         <div className="stats-players">
           {game.seats.map((seat, playerIndex) => {
@@ -94,7 +265,11 @@ export default function StatsPanel({
             )
             const finished = finishedCount(game.pieces, playerIndex)
             const fair = fairnessSummary(player)
-            const maxFace = Math.max(1, ...player.faceCounts)
+            const maxBar = Math.max(
+              1,
+              ...player.faceCounts,
+              ...player.doublesFaceCounts,
+            )
 
             return (
               <section
@@ -115,11 +290,20 @@ export default function StatsPanel({
                     <dd>{player.eaten}</dd>
                   </div>
                   <div className="stats-metric">
+                    <dt>Lost</dt>
+                    <dd>{player.lost}</dd>
+                  </div>
+                  <div className="stats-metric">
                     <dt>Finished</dt>
                     <dd>{finished}</dd>
                   </div>
                   <div className="stats-metric">
-                    <dt>Nest returns</dt>
+                    <dt>
+                      Nest returns
+                      <InfoPopover title="What nest returns count">
+                        Returns caused by triple double dice rolls.
+                      </InfoPopover>
+                    </dt>
                     <dd>{player.nestReturns}</dd>
                   </div>
                   <div className="stats-metric stats-metric--progress">
@@ -151,21 +335,54 @@ export default function StatsPanel({
                   <div className="stats-dice-header">
                     <span>Dice</span>
                     <InfoPopover title="How dice fairness is calculated">
-                      {`Each roll adds both faces to a 1-6 histogram. Fairness uses a chi-square test vs equal faces (skewed if chi-square > ${FAIRNESS_CHI2_SKEW} after ${FAIRNESS_MIN_ROLLS}+ rolls). Doubles expected rate is 1/6. Agnès Mode and debug rolls can bias the sample.`}
+                      {`Each roll adds both die faces to the grey bars (1-6). Orange bars count how many times that face was rolled as doubles (1-1 … 6-6). Fairness uses a chi-square test vs equal faces (skewed if chi-square > ${FAIRNESS_CHI2_SKEW} after ${FAIRNESS_MIN_ROLLS}+ rolls). Doubles expected rate is 1/6. Agnès Mode and debug rolls can bias the sample.`}
                     </InfoPopover>
                   </div>
-                  <div className="stats-face-bars" aria-label="Face frequencies">
+                  <p className="stats-dice-legend">
+                    <span className="stats-dice-legend-item">
+                      <span className="stats-dice-legend-swatch" />
+                      Face counts
+                    </span>
+                    <span className="stats-dice-legend-item">
+                      <span className="stats-dice-legend-swatch stats-dice-legend-swatch--doubles" />
+                      Doubles of that face
+                    </span>
+                  </p>
+                  <div
+                    className="stats-face-bars"
+                    aria-label="Face frequencies and doubles"
+                  >
                     {player.faceCounts.map((count, i) => {
                       const face = i + 1
-                      const heightPct = (100 * count) / maxFace
+                      const doublesCount = player.doublesFaceCounts[i] ?? 0
+                      const faceHeightPct = count > 0 ? (100 * count) / maxBar : 0
+                      const doublesHeightPct =
+                        doublesCount > 0 ? (100 * doublesCount) / maxBar : 0
                       return (
                         <div key={face} className="stats-face">
-                          <span
-                            className="stats-face-bar"
-                            style={{ height: `${heightPct}%` }}
-                            title={`${face}: ${count}`}
-                          />
-                          <span className="stats-face-label">{face}</span>
+                          <div className="stats-face-pair">
+                            <span
+                              className="stats-face-bar"
+                              style={{ height: `${faceHeightPct}%` }}
+                              title={`Face ${face}: ${count}`}
+                              aria-label={`Face ${face}: ${count}`}
+                            />
+                            <span
+                              className="stats-face-bar stats-face-bar--doubles"
+                              style={{ height: `${doublesHeightPct}%` }}
+                              title={`Doubles ${face}-${face}: ${doublesCount}`}
+                              aria-label={`Doubles ${face}: ${doublesCount}`}
+                            />
+                          </div>
+                          <div className="stats-face-counts" aria-hidden="true">
+                            <span>{count}</span>
+                            <span className="stats-face-count--doubles">
+                              {doublesCount}
+                            </span>
+                          </div>
+                          <span className="stats-face-die" aria-hidden="true">
+                            {face}
+                          </span>
                         </div>
                       )
                     })}
