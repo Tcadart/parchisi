@@ -1,7 +1,7 @@
 import type { VariantId } from './rules'
 
 /** Static rules docs in /public/rules.json (keyed by display id, e.g. classic). */
-export const RULES_ASSET_URL = '/rules.json'
+export const RULES_ASSET_URL = `${import.meta.env.BASE_URL}rules.json`
 
 /** Map engine variant → rules document id in the static asset. */
 export const VARIANT_RULES_DOC: Record<VariantId, string> = {

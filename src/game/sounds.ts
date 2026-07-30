@@ -10,16 +10,18 @@ export type SoundId =
   | 'plus10Bonus'
   | 'brokenBlockade'
 
+const asset = (path: string) => `${import.meta.env.BASE_URL}${path}`
+
 const SOUND_URLS: Record<SoundId, string> = {
-  rollingDice: '/sounds/rolling-dice1.wav',
-  yourTurn: '/sounds/your-turn3.wav',
-  firework: '/sounds/firework.wav',
-  buttonClick: '/sounds/simple-tick.wav',
-  capture: '/sounds/demoniac-laught2.wav',
-  hoHoHo: '/sounds/ho-ho-ho.wav',
-  hallelujah: '/sounds/hallelujah-success.mp3',
-  plus10Bonus: '/sounds/plus10-bonus.wav',
-  brokenBlockade: '/sounds/broken-blockade.wav',
+  rollingDice: asset('sounds/rolling-dice1.wav'),
+  yourTurn: asset('sounds/your-turn3.wav'),
+  firework: asset('sounds/firework.wav'),
+  buttonClick: asset('sounds/simple-tick.wav'),
+  capture: asset('sounds/demoniac-laught2.wav'),
+  hoHoHo: asset('sounds/ho-ho-ho.wav'),
+  hallelujah: asset('sounds/hallelujah-success.mp3'),
+  plus10Bonus: asset('sounds/plus10-bonus.wav'),
+  brokenBlockade: asset('sounds/broken-blockade.wav'),
 }
 
 let soundEnabled = true
