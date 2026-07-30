@@ -375,8 +375,8 @@ export default function Board({
   function cyclePlayable(dir: 'left' | 'right' | 'up' | 'down') {
     if (pickerMoves.length > 1) return
     if (sortedPlayable.length === 0 || !game) return
-    nudgeSelectionMarker()
     if (sortedPlayable.length === 1) return
+    nudgeSelectionMarker()
     const current =
       selectedPieceIndex !== null && playable.has(selectedPieceIndex)
         ? selectedPieceIndex

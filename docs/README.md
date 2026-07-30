@@ -10,5 +10,6 @@ Local hot-seat Parchisi SPA: **2–4 humans** on one device. Vite + React 19 + T
 | [Security](./security.md) | Threat model, sharing safely, basic hygiene |
 | [Architecture](./architecture.md) | How the codebase is organised |
 | [Implementation](./implementation.md) | Rules engine, UI wiring, persistence, board |
+| [Keyboard assist](./keyboard-assist.md) | Keyboard chrome, focus tokens, perf contract |
 
 Contributor / agent map (house rules, file pointers): [`AGENTS.md`](../AGENTS.md) at the repo root.

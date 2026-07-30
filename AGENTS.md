@@ -29,6 +29,7 @@ Dev setup: [`docs/setup.md`](docs/setup.md). Deploy (Pages + Docker): [`docs/dep
 | Area | Path | Responsibility |
 |------|------|----------------|
 | Turn / UI state | `src/App.tsx` | Phase wiring, piece click → move / die picker, start/new game |
+| Keyboard assist | `src/game/useKeyboardAssist.ts` | Assist on/off, game/menu realm, focus tokens; stable window listeners ([docs/keyboard-assist.md](docs/keyboard-assist.md)) |
 | Rules & moves | `src/game/rules/` | Modular variants (`regular` now); legal moves, capture, doubles, bonuses, win |
 | Nest exit / bonuses / exits | `src/game/rules/regular.ts` | `NEST_EXIT_VALUE`, `CAPTURE_BONUS`, `FINISH_BONUS`, `EXIT_SQUARES` |
 | Starts & safes | `src/game/boardLayout.ts` | `START_SQUARES`, `SAFE_SQUARES`, cross path / nest coords |

@@ -105,7 +105,7 @@ describe('Board', () => {
     expect(onPieceSelect).toHaveBeenCalledWith(2)
   })
 
-  it('nudges the selection marker when arrowing with a single playable', () => {
+  it('does not nudge the selection ring when only one piece is playable', () => {
     const game = regularRules.createInitialState(['se', 'nw'])
     const onPieceSelect = vi.fn()
     render(
@@ -119,9 +119,10 @@ describe('Board', () => {
     )
 
     const piece = screen.getByRole('button', { name: /Blue piece 1/i })
+    expect(piece.querySelector('.piece-selected-ring')).toBeTruthy()
     fireEvent.keyDown(piece, { key: 'ArrowRight' })
     expect(onPieceSelect).not.toHaveBeenCalled()
-    expect(piece.querySelector('.piece-selected-ring--nudge')).toBeTruthy()
+    expect(piece.querySelector('.piece-selected-ring--nudge')).toBeNull()
   })
 
   it('rovers die picker focus with arrow keys', () => {

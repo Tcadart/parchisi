@@ -51,6 +51,8 @@ parchisi/
 | `sessionPersist.ts` | `localStorage` load/save + validation |
 | `sounds.ts` | Web Audio buffers for SFX |
 | `rulesDocs.ts` | Loads / selects copy from `public/rules.json` |
+| `keyboardFocus.ts` | Blur board / dice / toolbar focus on pointer exit |
+| `useKeyboardAssist.ts` | Keyboard-assist mode, focus tokens, stable window listeners |
 
 ### 2. Orchestration — `src/App.tsx`
 
@@ -59,6 +61,7 @@ parchisi/
 - Handles roll animation, forced blockade break, mandatory nest exit, doubles-penalty flash → `applyDoublesPenalty`
 - Piece click → die picker when multiple spends; sole playable piece auto-select
 - Wires settings, setup, win overlay, debug dice, toolbar
+- Delegates keyboard-assist enablement / realm / focus tokens to `useKeyboardAssist` (see [keyboard-assist.md](./keyboard-assist.md))
 
 ### 3. Presentation — `src/components/`
 
@@ -69,6 +72,7 @@ parchisi/
 | `PlayerDice.tsx` | Roll control, faces, doubles streak & bonus badges |
 | `SetupScreen.tsx` / `WinScreen.tsx` | Start flow; finish overlay |
 | `SettingsBox.tsx` / `ToolbarMenu.tsx` / `RulesInfo.tsx` | Settings, menu, rules modal |
+| `KeyboardAssistHints.tsx` | On-screen key cheat sheet (assist on only) |
 | `usePieceMotion.ts` | Animated piece paths |
 | `FinishFireworks.tsx` / `CaptureBurst.tsx` | FX |
 | `DebugDicePicker.tsx` / `ClusterStateDebugMenu.tsx` | Debug aids (when enabled) |

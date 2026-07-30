@@ -18,6 +18,7 @@ Trust `AGENTS.md`. Prefer opening named files over tree walks / broad greps.
 | Starts, safes, path coords | `src/game/boardLayout.ts` |
 | Colors, grid, `TRACK_LENGTH` | `src/game/constants.ts` |
 | Wire UI → rules | `src/App.tsx` |
+| Keyboard assist / focus tokens | `src/game/useKeyboardAssist.ts` |
 | Board render / piece clicks | `src/components/Board.tsx` |
 | Dice UI | `src/components/PlayerDice.tsx` |
 

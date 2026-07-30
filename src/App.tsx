@@ -19,8 +19,6 @@ import {
   type BoardSettings,
 } from './game/boardSettings'
 import type { PlayerColor } from './game/constants'
-import { isTypingTarget } from './game/fullscreen'
-import { blurKeyboardPlayFocus } from './game/keyboardFocus'
 import {
   seatColorsForCombo,
   type HomeSeat,
@@ -47,6 +45,7 @@ import {
 } from './game/sessionPersist'
 import { playSound, setSoundEnabled } from './game/sounds'
 import type { GameState, LegalMove } from './game/types'
+import { useKeyboardAssist } from './game/useKeyboardAssist'
 
 const rules = getRules('regular')
 const ROLL_ANIM_MS = 300
@@ -137,18 +136,7 @@ function App() {
       return g?.phase === 'moving' ? firstPlayablePiece(g) : null
     },
   )
-  const [rollFocusToken, setRollFocusToken] = useState(0)
-  const [pieceFocusToken, setPieceFocusToken] = useState(0)
-  const [menuFocusToken, setMenuFocusToken] = useState(0)
-  const [keyboardAssist, setKeyboardAssist] = useState(false)
-  const [kbRealm, setKbRealm] = useState<'game' | 'menu'>('game')
   const [diePickerOpen, setDiePickerOpen] = useState(false)
-  const keyboardAssistRef = useRef(false)
-  keyboardAssistRef.current = keyboardAssist
-  const kbRealmRef = useRef<'game' | 'menu'>('game')
-  kbRealmRef.current = kbRealm
-  const diePickerOpenRef = useRef(false)
-  diePickerOpenRef.current = diePickerOpen
   const [isRollingAnim, setIsRollingAnim] = useState(false)
   const [isPieceAnim, setIsPieceAnim] = useState(false)
   const [playableFlashId, setPlayableFlashId] = useState(0)
@@ -222,114 +210,29 @@ function App() {
     return () => window.clearTimeout(t)
   }, [needsDiceRoll])
 
-  useEffect(() => {
-    if (!needsDiceRoll || !keyboardAssist) return
-    if (settingsOpen || rulesOpen || aboutOpen || quitConfirmOpen) return
-    setRollFocusToken((n) => n + 1)
-  }, [
-    needsDiceRoll,
+  const {
     keyboardAssist,
-    settingsOpen,
-    rulesOpen,
-    aboutOpen,
-    quitConfirmOpen,
-    game?.currentPlayer,
-  ])
-
-  useEffect(() => {
-    if (game === null) {
-      setKeyboardAssist(false)
-      setKbRealm('game')
-      setDiePickerOpen(false)
-      return
-    }
-
-    const modalOpen =
-      settingsOpen || rulesOpen || aboutOpen || quitConfirmOpen || debugDiceOpen
-
-    const focusGame = () => {
-      if (game.phase === 'rolling') {
-        setRollFocusToken((n) => n + 1)
-      } else if (game.phase === 'moving') {
-        const first = firstPlayablePiece(game)
-        if (first !== null) setSelectedPieceIndex(first)
-        setDiePickerOpen(false)
-        setPieceFocusToken((n) => n + 1)
-      }
-    }
-
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.metaKey || event.ctrlKey || event.altKey) return
-      if (isTypingTarget(event.target)) return
-      if (
-        event.key === 'Shift' ||
-        event.key === 'Control' ||
-        event.key === 'Alt' ||
-        event.key === 'Meta' ||
-        event.key === 'CapsLock'
-      ) {
-        return
-      }
-
-      if (event.key === 'Tab') {
-        if (!keyboardAssistRef.current && !modalOpen) {
-          event.preventDefault()
-          setKeyboardAssist(true)
-          setKbRealm('game')
-          focusGame()
-        }
-        return
-      }
-
-      if (
-        keyboardAssistRef.current &&
-        (event.key === 'm' || event.key === 'M') &&
-        !modalOpen
-      ) {
-        event.preventDefault()
-        if (kbRealmRef.current === 'game') {
-          setKbRealm('menu')
-          setMenuFocusToken((n) => n + 1)
-        } else {
-          setKbRealm('game')
-          focusGame()
-        }
-        return
-      }
-
-      setKeyboardAssist(true)
-      if (modalOpen) return
-      if (kbRealmRef.current === 'menu') return
-      if (diePickerOpenRef.current) return
-      if (game.phase === 'rolling') {
-        setRollFocusToken((n) => n + 1)
-      } else if (game.phase === 'moving') {
-        setPieceFocusToken((n) => n + 1)
-      }
-    }
-
-    const onPointerDown = () => {
-      if (keyboardAssistRef.current) {
-        blurKeyboardPlayFocus()
-      }
-      setKeyboardAssist(false)
-      setKbRealm('game')
-    }
-
-    window.addEventListener('keydown', onKeyDown)
-    window.addEventListener('pointerdown', onPointerDown)
-    return () => {
-      window.removeEventListener('keydown', onKeyDown)
-      window.removeEventListener('pointerdown', onPointerDown)
-    }
-  }, [
+    rollFocusToken,
+    pieceFocusToken,
+    menuFocusToken,
+    resetKeyboardAssist,
+  } = useKeyboardAssist({
     game,
-    settingsOpen,
-    rulesOpen,
-    aboutOpen,
-    quitConfirmOpen,
-    debugDiceOpen,
-  ])
+    needsDiceRoll,
+    modals: {
+      settingsOpen,
+      rulesOpen,
+      aboutOpen,
+      quitConfirmOpen,
+      debugDiceOpen,
+    },
+    diePickerOpen,
+    setDiePickerOpen,
+    onFocusMovingPiece: (pieceIndex) => {
+      if (pieceIndex !== null) setSelectedPieceIndex(pieceIndex)
+    },
+    firstPlayablePiece,
+  })
 
   const seatColors = seatColorsForCombo(settings.homeColorCombo)
   const inputLocked =
@@ -540,8 +443,7 @@ function App() {
     const seats = seatsForPlayerCount(playerCount)
     setSelectedPieceIndex(null)
     setDiePickerOpen(false)
-    setKeyboardAssist(false)
-    setKbRealm('game')
+    resetKeyboardAssist()
     setIsRollingAnim(false)
     setIsPieceAnim(false)
     setRollingPlayerIndex(null)
@@ -565,8 +467,7 @@ function App() {
     setDebugDiceOpen(false)
     setSelectedPieceIndex(null)
     setDiePickerOpen(false)
-    setKeyboardAssist(false)
-    setKbRealm('game')
+    resetKeyboardAssist()
     setIsRollingAnim(false)
     setIsPieceAnim(false)
     setRollingPlayerIndex(null)
