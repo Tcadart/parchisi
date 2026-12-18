@@ -20,7 +20,9 @@ import {
   playerProgressScore,
   rankPlayersByProgress,
   recordCapture,
+  recordFinish,
   recordNestReturn,
+  recordProgress,
   recordRoll,
   trackProgressFromStart,
 } from './matchStats'
@@ -268,5 +270,48 @@ describe('diceValueDistribution', () => {
     )
     expect(parsed!.players[0]!.pairCounts).toHaveLength(36)
     expect(diceValueDistribution(parsed!.players[0]!, 'playable')[4]!.observed).toBe(0)
+  })
+})
+
+describe('match timeline', () => {
+  const seats = ['se', 'nw'] as const
+  const nest = { kind: 'nest' as const }
+  const allNest = [nest, nest, nest, nest]
+
+  it('samples progress only when it changes and tags events with the next sample', () => {
+    let stats = emptyMatchStats(2)
+    stats = recordProgress(stats, [...seats], [allNest, allNest])
+    stats = recordProgress(stats, [...seats], [allNest, allNest])
+    expect(stats.timeline).toHaveLength(1)
+
+    stats = recordRoll(stats, 0, [5, 3])
+    const moved = [
+      [{ kind: 'track' as const, index: (START_SQUARES.se - 1 + 10) % TRACK_LENGTH }, nest, nest, nest],
+      allNest,
+    ]
+    stats = recordProgress(stats, [...seats], moved)
+    expect(stats.timeline).toHaveLength(2)
+    expect(stats.timeline[1]!.rolls).toBe(1)
+    expect(stats.timeline[1]!.progress[0]).toBeGreaterThan(0)
+
+    stats = recordCapture(stats, 1, 0)
+    stats = recordNestReturn(stats, 1)
+    stats = recordFinish(stats, 1)
+    expect(stats.events.map((e) => [e.kind, e.player, e.by, e.sample])).toEqual([
+      ['capture', 0, 1, 2],
+      ['nestReturn', 1, undefined, 2],
+      ['finish', 1, undefined, 2],
+    ])
+  })
+
+  it('round-trips timeline and drops malformed history without rejecting', () => {
+    let stats = emptyMatchStats(2)
+    stats = recordProgress(stats, [...seats], [allNest, allNest])
+    stats = recordCapture(stats, 0, 1)
+    expect(parseMatchStats(stats, 2)).toEqual(stats)
+    const broken = { ...stats, timeline: [{ rolls: 0, progress: [1] }], events: [{ kind: 'boom' }] }
+    const parsed = parseMatchStats(broken, 2)!
+    expect(parsed.timeline).toEqual([])
+    expect(parsed.events).toEqual([])
   })
 })

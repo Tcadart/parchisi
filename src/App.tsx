@@ -31,6 +31,7 @@ import {
   wasYourTurnAnnounced,
   yourTurnFingerprint,
 } from './game/appPlayHelpers'
+import { autoPlayStep, autoPlayToEnd } from './game/autoPlay'
 import {
   DEFAULT_BOARD_SETTINGS,
   type BoardSettings,
@@ -50,7 +51,9 @@ import {
 import {
   emptyMatchStats,
   recordCapture,
+  recordFinish,
   recordNestReturn,
+  recordProgress,
   recordRoll,
 } from './game/matchStats'
 import { seatsForPlayerCount } from './game/pieceLayout'
@@ -96,6 +99,10 @@ const DOUBLES_BADGE_FLASH_MS = 400
 const DOUBLES_PENALTY_NEST_MS = 550
 /** Match `broken-blockade.wav` length; auto blockade break moves after the cue. */
 const BROKEN_BLOCKADE_MS = 1260
+/** Dev watch mode: pause between engine steps once pieces have settled. */
+const AUTO_WATCH_STEP_MS = 60
+/** Dev watch mode: piece glide speed (beyond the settings slider max). */
+const AUTO_WATCH_ANIM_SPEED = 25
 
 const CORNER_SEATS: HomeSeat[] = ['nw', 'ne', 'sw', 'se']
 
@@ -195,6 +202,10 @@ function App() {
     null,
   )
   const [creditIndex, setCreditIndex] = useState(INITIAL_CREDIT_INDEX)
+  /** Bumped by dev auto-finish so Board remounts and snaps (no glide). */
+  const [boardKey, setBoardKey] = useState(0)
+  /** Dev (debug mode): engine plays itself, one step per tick, no effects. */
+  const [autoWatch, setAutoWatch] = useState(false)
   const lastCreditPlayerRef = useRef<number | null>(null)
   const creditHandoffsRef = useRef(0)
 
@@ -251,7 +262,8 @@ function App() {
     !isRollingAnim &&
     !isPieceAnim &&
     !rollHandoffLock &&
-    !debugDiceOpen
+    !debugDiceOpen &&
+    !autoWatch
 
   const yourTurnCueKey =
     needsDiceRoll && game !== null ? yourTurnFingerprint(game) : null
@@ -301,6 +313,15 @@ function App() {
   })
 
   const seatColors = seatColorsForCombo(settings.homeColorCombo)
+
+  // Progress history for the end-of-game recap chart: one sample whenever any
+  // seat's progress changes (events recorded during moves point at the next one).
+  const gamePieces = game?.pieces
+  const gameSeats = game?.seats
+  useEffect(() => {
+    if (!gamePieces || !gameSeats) return
+    setMatchStats((prev) => recordProgress(prev, gameSeats, gamePieces))
+  }, [gamePieces, gameSeats])
   const colorNames = useMemo(
     () => playerColorNames(playerStyles),
     [playerStyles],
@@ -319,7 +340,8 @@ function App() {
     isPieceAnim ||
     rollHandoffLock ||
     debugDiceOpen ||
-    breakTelegraphPiece !== null
+    breakTelegraphPiece !== null ||
+    autoWatch
   const legal =
     game && game.phase === 'moving' && !inputLocked
       ? rules.listLegalMoves(game)
@@ -435,6 +457,7 @@ function App() {
       playSound('plus10Bonus')
     }
     if (move.to.kind === 'finished') {
+      setMatchStats((prev) => recordFinish(prev, move.playerIndex))
       const colorFinished = next.finishOrder.length > state.finishOrder.length
       pendingFinishRef.current = {
         color: seatColors[state.seats[move.playerIndex]],
@@ -481,6 +504,7 @@ function App() {
   // After roll (or session restore): auto-break / auto-enter when forced;
   // Speedfast also auto-applies a sole unique legal move (same idle gates).
   useEffect(() => {
+    if (autoWatch) return
     if (!game || game.phase !== 'moving' || isRollingAnim || isPieceAnim) return
     if (isDoublesPenaltyPending(game)) return
     if (resolvingBreakTelegraphRef.current || breakTelegraphPiece !== null)
@@ -491,15 +515,16 @@ function App() {
     const sole = soleUniqueLegalMove(game)
     if (sole) applyPlayerMove(game, sole)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- run when game/anim flags change
-  }, [game, isRollingAnim, isPieceAnim, breakTelegraphPiece, settings.speedfast])
+  }, [game, isRollingAnim, isPieceAnim, breakTelegraphPiece, settings.speedfast, autoWatch])
 
   // Session restore: resolve pending 3rd-doubles if idle.
   useEffect(() => {
+    if (autoWatch) return
     if (!game || isRollingAnim || isPieceAnim || rollHandoffLock) return
     if (!isDoublesPenaltyPending(game)) return
     beginDoublesPenaltySequence(game)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- idle pending only
-  }, [game, isRollingAnim, isPieceAnim, rollHandoffLock])
+  }, [game, isRollingAnim, isPieceAnim, rollHandoffLock, autoWatch])
 
   // If a finish move never started a piece animation, still burst shortly after.
   useEffect(() => {
@@ -554,6 +579,7 @@ function App() {
 
   function startGame() {
     clearRollTimer()
+    setAutoWatch(false)
     const seats = seatsForPlayerCount(playerCount)
     setSelectedPieceIndex(null)
     setDiePickerOpen(false)
@@ -586,6 +612,7 @@ function App() {
 
   function newGame() {
     clearRollTimer()
+    setAutoWatch(false)
     setQuitConfirmOpen(false)
     setDebugDiceOpen(false)
     setSelectedPieceIndex(null)
@@ -606,6 +633,67 @@ function App() {
     easyEntropyCycleSnapRef.current = null
     setGame(null)
   }
+
+  /** Drop pending timers / effects before the dev auto-play takes over. */
+  function resetForAutoPlay() {
+    clearRollTimer()
+    setDebugDiceOpen(false)
+    setSelectedPieceIndex(null)
+    setDiePickerOpen(false)
+    setIsRollingAnim(false)
+    setIsPieceAnim(false)
+    setRollingPlayerIndex(null)
+    pendingFinishRef.current = null
+    setFinishBurst(null)
+    setHoldWinScreen(false)
+    easyEntropyCycleSnapRef.current = null
+  }
+
+  /** Dev (debug mode): play the rest of the match instantly, no effects. */
+  function handleAutoFinish() {
+    if (!game || game.phase === 'won') return
+    resetForAutoPlay()
+    setAutoWatch(false)
+    const result = autoPlayToEnd(game, matchStats, playerLastRolls)
+    if (!result.finished) {
+      console.warn(`Auto-finish stopped after ${result.steps} steps`)
+    }
+    setBoardKey((k) => k + 1)
+    setGame(result.game)
+    setMatchStats(result.matchStats)
+    setPlayerLastRolls(result.playerLastRolls)
+  }
+
+  /** Dev (debug mode): toggle watching the engine play itself, accelerated. */
+  function handleToggleAutoWatch() {
+    if (autoWatch) {
+      setAutoWatch(false)
+      return
+    }
+    if (!game || game.phase === 'won') return
+    resetForAutoPlay()
+    setAutoWatch(true)
+  }
+
+  // Watch mode: one engine step per tick, waiting for each glide to settle.
+  useEffect(() => {
+    if (!autoWatch || !game || isPieceAnim) return
+    if (game.phase === 'won') {
+      setAutoWatch(false)
+      return
+    }
+    const t = window.setTimeout(() => {
+      const next = autoPlayStep({ game, matchStats, playerLastRolls })
+      if (!next) {
+        setAutoWatch(false)
+        return
+      }
+      setGame(next.game)
+      setMatchStats(next.matchStats)
+      setPlayerLastRolls(next.playerLastRolls)
+    }, AUTO_WATCH_STEP_MS)
+    return () => window.clearTimeout(t)
+  }, [autoWatch, game, isPieceAnim, matchStats, playerLastRolls])
 
   function applyRoll(roll?: [number, number]) {
     if (!game || game.phase !== 'rolling') return
@@ -828,13 +916,16 @@ function App() {
           <div className="board-middle">
             <div className="board-frame">
               <Board
+                key={boardKey}
                 pieceIcons={pieceIcons}
                 colorNames={colorNames}
                 caseNumbers={settings.caseNumbers}
                 caseNumberShift={settings.caseNumberShift}
                 homeColorCombo={settings.homeColorCombo}
                 middleShrink={settings.middleShrink}
-                animationSpeed={settings.animationSpeed}
+                animationSpeed={
+                  autoWatch ? AUTO_WATCH_ANIM_SPEED : settings.animationSpeed
+                }
                 game={game}
                 playablePieceIndexes={playableForUi}
                 playableDieValues={dieValuesForUi}
@@ -847,7 +938,9 @@ function App() {
                 onEscape={handleBoardEscape}
                 onClearSelection={handleClearSelection}
                 onPieceAnimChange={handlePieceAnimChange}
-                onCaptureBurst={() => playSound('capture')}
+                onCaptureBurst={() => {
+                  if (!autoWatch) playSound('capture')
+                }}
                 easyRollActive={easyRollActive}
                 onEasyRoll={handleRoll}
                 easyPieceHit={settings.easyRoll}
@@ -876,6 +969,8 @@ function App() {
                 <WinScreen
                   standings={standings}
                   colorNames={colorNames}
+                  matchStats={matchStats}
+                  playerColors={game.seats.map((seat) => seatColors[seat])}
                   onNewGame={newGame}
                 />
               ) : null}
@@ -927,6 +1022,28 @@ function App() {
         <Suspense fallback={null}>
           <ClusterStateDebugMenu />
         </Suspense>
+      ) : null}
+
+      {settings.debugMode && game !== null && game.phase !== 'won' ? (
+        <div className="auto-play-dev">
+          <button
+            type="button"
+            className="settings-btn"
+            aria-pressed={autoWatch}
+            onClick={handleToggleAutoWatch}
+            title="Dev: watch the engine play itself, accelerated"
+          >
+            {autoWatch ? 'Stop auto-play' : 'Watch auto-play'}
+          </button>
+          <button
+            type="button"
+            className="settings-btn"
+            onClick={handleAutoFinish}
+            title="Dev: play the rest of the match instantly"
+          >
+            Auto-finish
+          </button>
+        </div>
       ) : null}
 
       {debugDiceOpen ? (

@@ -36,6 +36,7 @@ Dev setup: [`docs/setup.md`](docs/setup.md). Deploy (Pages + Docker): [`docs/dep
 | Grid / colors / track length | `src/game/constants.ts` | Theme colors, `TRACK_LENGTH`, grid geometry constants |
 | Types | `src/game/types.ts` | `GameState`, `PiecePos`, phases |
 | Dice RNG | `src/game/dice.ts` | Two d6 + doubles helper |
+| Dev auto-finish | `src/game/autoPlay.ts` | Pure engine steps (greedy moves, stats recorded); debug mode shows **Watch auto-play** (accelerated, no sounds/effects) and **Auto-finish** (instant) |
 | Board SVG/UI | `src/components/Board.tsx` | Render track/homes/pieces; clickable pieces |
 | Dice UI / streak & bonus badges | `src/components/PlayerDice.tsx` | Roll, die display, bonus faces |
 | Setup / win | `src/components/SetupScreen.tsx`, `WinScreen.tsx` | Player count; winner overlay |
