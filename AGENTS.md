@@ -40,7 +40,9 @@ Dev setup: [`docs/setup.md`](docs/setup.md). Deploy (Pages + Docker): [`docs/dep
 | Dice UI / streak & bonus badges | `src/components/PlayerDice.tsx` | Roll, die display, bonus faces |
 | Setup / win | `src/components/SetupScreen.tsx`, `WinScreen.tsx` | Player count; winner overlay |
 | Player-facing rules copy | `public/rules.json` | Classic (and spanish docs); must match engine for classic |
-| Styles | `src/index.css` | Global theme / layout |
+| Color themes | `src/game/themes.ts` | Theme palettes (chrome CSS vars + board/piece colors); `BoardPaletteContext` in `src/components/themeContext.ts` |
+| Per-player looks | `src/game/playerStyles.ts`, `src/components/PlayerStylesBox.tsx`, `PieceIconShape.tsx` | Color override, piece icon, dice style per player (cosmetic only, persisted in settings) |
+| Styles | `src/index.css` | Global theme / layout (`--player-*`, `--bg-deep/panel/shade` vars set at runtime) |
 
 Keep game logic in `src/game/*`. Components should stay presentational + event handlers.
 

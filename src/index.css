@@ -7,6 +7,14 @@
   --accent: #c45c26;
   --piece-playable: #9b5de5;
   --roll-arrow: #3dba5f;
+  /* Theme tints (overridden at runtime from src/game/themes.ts). */
+  --bg-deep: #0a120a;
+  --bg-panel: #1a2e1a;
+  --bg-shade: #0f1a0f;
+  --player-red: #ea4936;
+  --player-blue: #1e90ff;
+  --player-yellow: #fac61f;
+  --player-green: #21ca58;
   /* Shared selection marker - aqua, not used for pieces/track/UI accents. */
   --ui-selected-ring: #00f5e0;
   --ui-selected-glow: color-mix(in srgb, var(--ui-selected-ring) 55%, transparent);
@@ -83,7 +91,7 @@ body {
     radial-gradient(ellipse 90% 70% at 18% 12%, color-mix(in srgb, var(--bg-glow) 75%, transparent) 0%, transparent 55%),
     radial-gradient(ellipse 80% 60% at 82% 88%, color-mix(in srgb, var(--bg-warm) 70%, transparent) 0%, transparent 50%),
     radial-gradient(ellipse 55% 45% at 55% 42%, color-mix(in srgb, var(--bg-mid) 55%, transparent) 0%, transparent 65%),
-    linear-gradient(165deg, color-mix(in srgb, var(--bg-mid) 40%, transparent) 0%, transparent 42%, color-mix(in srgb, #0c160c 35%, transparent) 100%),
+    linear-gradient(165deg, color-mix(in srgb, var(--bg-mid) 40%, transparent) 0%, transparent 42%, color-mix(in srgb, var(--bg-shade) 35%, transparent) 100%),
     var(--bg);
 }
 
@@ -339,7 +347,7 @@ h1 {
   flex-direction: column;
   gap: calc(0.15 * var(--ui));
   color: var(--ink);
-  background: color-mix(in srgb, var(--bg) 55%, #0a120a);
+  background: color-mix(in srgb, var(--bg) 55%, var(--bg-deep));
   border: 1px solid color-mix(in srgb, var(--ink) 40%, transparent);
   border-radius: 6px;
   box-shadow: 0 8px 24px rgb(0 0 0 / 35%);
@@ -371,7 +379,7 @@ h1 {
 
 .toolbar-menu-item:hover,
 .toolbar-menu-item:focus-visible {
-  background: color-mix(in srgb, var(--bg) 35%, #1a2e1a);
+  background: color-mix(in srgb, var(--bg) 35%, var(--bg-panel));
   outline: none;
 }
 
@@ -383,14 +391,14 @@ h1 {
   height: calc(2.5 * var(--ui));
   padding: 0;
   color: var(--ink);
-  background: color-mix(in srgb, var(--bg) 55%, #0a120a);
+  background: color-mix(in srgb, var(--bg) 55%, var(--bg-deep));
   border: 1px solid color-mix(in srgb, var(--ink) 40%, transparent);
   border-radius: 6px;
   cursor: pointer;
 }
 
 .settings-cog-btn:hover {
-  background: color-mix(in srgb, var(--bg) 35%, #1a2e1a);
+  background: color-mix(in srgb, var(--bg) 35%, var(--bg-panel));
 }
 
 .confirm-message {
@@ -446,7 +454,7 @@ h1 {
       color-mix(in srgb, var(--accent) 12%, transparent),
       transparent 55%
     ),
-    color-mix(in srgb, var(--bg) 90%, #0f1a0f);
+    color-mix(in srgb, var(--bg) 90%, var(--bg-shade));
   box-shadow: 0 16px 48px rgb(0 0 0 / 45%);
 }
 
@@ -695,19 +703,19 @@ h1 {
 }
 
 .stats-progress-fill--red {
-  background: #ea4936;
+  background: var(--player-red);
 }
 
 .stats-progress-fill--blue {
-  background: #1e90ff;
+  background: var(--player-blue);
 }
 
 .stats-progress-fill--yellow {
-  background: #fac61f;
+  background: var(--player-yellow);
 }
 
 .stats-progress-fill--green {
-  background: #21ca58;
+  background: var(--player-green);
 }
 
 .stats-dice {
@@ -1024,7 +1032,7 @@ h1 {
       color-mix(in srgb, var(--accent) 18%, transparent),
       transparent 55%
     ),
-    color-mix(in srgb, var(--bg) 88%, #0f1a0f);
+    color-mix(in srgb, var(--bg) 88%, var(--bg-shade));
 }
 
 .about-hero {
@@ -1054,7 +1062,7 @@ h1 {
   opacity: 0.9;
   border: 1px solid color-mix(in srgb, var(--ink) 28%, transparent);
   border-radius: 6px;
-  background: color-mix(in srgb, var(--bg) 45%, #0a120a);
+  background: color-mix(in srgb, var(--bg) 45%, var(--bg-deep));
 }
 
 .about-body {
@@ -1127,12 +1135,12 @@ h1 {
   text-decoration: none;
   border: 1px solid color-mix(in srgb, var(--ink) 35%, transparent);
   border-radius: 6px;
-  background: color-mix(in srgb, var(--bg) 45%, #0a120a);
+  background: color-mix(in srgb, var(--bg) 45%, var(--bg-deep));
 }
 
 .about-body a.about-link:hover {
   color: var(--ink);
-  background: color-mix(in srgb, var(--bg) 28%, #1a2e1a);
+  background: color-mix(in srgb, var(--bg) 28%, var(--bg-panel));
   border-color: color-mix(in srgb, var(--ink) 55%, transparent);
 }
 
@@ -1223,7 +1231,7 @@ h1 {
   font: inherit;
   font-weight: 500;
   color: var(--ink);
-  background: color-mix(in srgb, var(--bg) 50%, #0a120a);
+  background: color-mix(in srgb, var(--bg) 50%, var(--bg-deep));
   border: 1px solid color-mix(in srgb, var(--ink) 32%, transparent);
   border-radius: 6px;
   padding: calc(0.3 * var(--ui)) calc(0.5 * var(--ui));
@@ -1250,7 +1258,7 @@ h1 {
   font-size: calc(0.82 * var(--ui));
   font-weight: 600;
   color: var(--ink);
-  background: color-mix(in srgb, var(--bg) 50%, #0a120a);
+  background: color-mix(in srgb, var(--bg) 50%, var(--bg-deep));
   border: 1px solid color-mix(in srgb, var(--ink) 32%, transparent);
   border-radius: 6px;
   padding: calc(0.28 * var(--ui)) calc(0.6 * var(--ui));
@@ -1258,7 +1266,7 @@ h1 {
 }
 
 .settings-btn:hover {
-  background: color-mix(in srgb, var(--bg) 35%, #1a2e1a);
+  background: color-mix(in srgb, var(--bg) 35%, var(--bg-panel));
 }
 
 .settings-box input[type='checkbox'] {
@@ -1267,6 +1275,122 @@ h1 {
   flex-shrink: 0;
   accent-color: color-mix(in srgb, var(--ink) 70%, #21ca58);
   cursor: pointer;
+}
+
+/* Per-player cosmetics dialog (PlayerStylesBox) */
+.player-styles {
+  gap: calc(0.9 * var(--ui));
+}
+
+.player-style-card {
+  padding: calc(0.6 * var(--ui)) calc(0.7 * var(--ui));
+  border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
+  border-radius: 10px;
+  gap: calc(0.55 * var(--ui));
+}
+
+.player-style-legend {
+  display: flex;
+  align-items: center;
+  gap: calc(0.45 * var(--ui));
+  padding: 0 calc(0.3 * var(--ui));
+  font-weight: 700;
+}
+
+.player-style-name {
+  font-weight: 400;
+  opacity: 0.7;
+}
+
+.player-style-name::before {
+  content: '·';
+  margin-right: calc(0.35 * var(--ui));
+}
+
+.player-style-swatch {
+  width: calc(0.95 * var(--ui));
+  height: calc(0.95 * var(--ui));
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--ink) 50%, transparent);
+}
+
+.player-style-color {
+  width: calc(2.4 * var(--ui));
+  height: calc(1.6 * var(--ui));
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--ink) 32%, transparent);
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
+}
+
+.player-style-warn {
+  color: color-mix(in srgb, var(--ink) 60%, #ffb347);
+  opacity: 1;
+}
+
+.player-style-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(0.35 * var(--ui));
+}
+
+.player-style-option {
+  display: grid;
+  place-items: center;
+  width: calc(2.1 * var(--ui));
+  height: calc(2.1 * var(--ui));
+  padding: calc(0.2 * var(--ui));
+  background: color-mix(in srgb, var(--bg) 50%, var(--bg-deep));
+  border: 2px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.player-style-option svg {
+  width: 100%;
+  height: 100%;
+}
+
+.player-style-option:hover {
+  background: color-mix(in srgb, var(--bg) 35%, var(--bg-panel));
+}
+
+.player-style-option[aria-checked='true'] {
+  border-color: var(--ui-selected-ring);
+}
+
+.player-style-option:focus-visible {
+  outline: 2px solid var(--ui-selected-ring);
+  outline-offset: 2px;
+}
+
+/* Mini die: two diagonal pips on the player's dice gradient */
+.player-style-die {
+  position: relative;
+  width: 82%;
+  height: 82%;
+  border-radius: 22%;
+  background: linear-gradient(150deg, var(--die-face-from) 0%, var(--die-face-to) 100%);
+  border: 1px solid color-mix(in srgb, #1a1a1a 25%, transparent);
+}
+
+.player-style-die span {
+  position: absolute;
+  width: 24%;
+  height: 24%;
+  border-radius: 50%;
+  background: var(--die-pip);
+}
+
+.player-style-die span:first-child {
+  top: 18%;
+  left: 18%;
+}
+
+.player-style-die span:last-child {
+  right: 18%;
+  bottom: 18%;
 }
 
 .settings-hint {
@@ -1347,7 +1471,7 @@ h1 {
   max-width: min(92vw, 22rem);
   border-radius: 8px;
   color: var(--ink);
-  background: color-mix(in srgb, var(--bg) 55%, #0a120a);
+  background: color-mix(in srgb, var(--bg) 55%, var(--bg-deep));
   border: 1px solid color-mix(in srgb, var(--ink) 40%, transparent);
   box-shadow: 0 2px 12px rgb(0 0 0 / 35%);
   pointer-events: auto;
@@ -1370,7 +1494,7 @@ h1 {
   padding: 0.25rem 0.35rem;
   border-radius: 4px;
   border: 1px solid color-mix(in srgb, var(--ink) 40%, transparent);
-  background: color-mix(in srgb, var(--bg) 35%, #1a2e1a);
+  background: color-mix(in srgb, var(--bg) 35%, var(--bg-panel));
   color: var(--ink);
   cursor: pointer;
 }
@@ -1516,7 +1640,7 @@ h1 {
   padding: calc(0.75 * var(--ui)) var(--ui) var(--ui);
   border: 1px solid color-mix(in srgb, var(--ink) 35%, transparent);
   border-radius: 6px;
-  background: color-mix(in srgb, var(--bg) 70%, #0f1a0f);
+  background: color-mix(in srgb, var(--bg) 70%, var(--bg-shade));
   width: 100%;
 }
 
@@ -1539,7 +1663,7 @@ h1 {
   min-width: calc(2.75 * var(--ui));
   padding: calc(0.4 * var(--ui)) calc(0.6 * var(--ui));
   color: var(--ink);
-  background: color-mix(in srgb, var(--bg) 50%, #0a120a);
+  background: color-mix(in srgb, var(--bg) 50%, var(--bg-deep));
   border: 1px solid color-mix(in srgb, var(--ink) 40%, transparent);
   border-radius: 4px;
   cursor: pointer;
@@ -1547,7 +1671,7 @@ h1 {
 
 .setup-count-btn--active,
 .setup-count-btn:hover {
-  background: color-mix(in srgb, var(--accent) 55%, #1a2e1a);
+  background: color-mix(in srgb, var(--accent) 55%, var(--bg-panel));
 }
 
 .setup-option {
@@ -1862,12 +1986,19 @@ h1 {
 }
 
 .player-avatar {
-  display: block;
+  display: grid;
+  place-items: center;
   width: var(--player-avatar-size);
   height: var(--player-avatar-size);
   border-radius: 50%;
   border: 3px solid color-mix(in srgb, var(--ink) 50%, transparent);
   flex-shrink: 0;
+}
+
+.player-avatar-icon {
+  width: 72%;
+  height: 72%;
+  pointer-events: none;
 }
 
 .cluster-badges {
@@ -1954,23 +2085,23 @@ h1 {
 }
 
 .player-avatar--red {
-  background: #ea4936;
-  border-color: #ea4936;
+  background: var(--player-red);
+  border-color: var(--player-red);
 }
 
 .player-avatar--blue {
-  background: #1e90ff;
-  border-color: #1e90ff;
+  background: var(--player-blue);
+  border-color: var(--player-blue);
 }
 
 .player-avatar--yellow {
-  background: #fac61f;
-  border-color: #d4a017;
+  background: var(--player-yellow);
+  border-color: color-mix(in srgb, var(--player-yellow) 82%, #000);
 }
 
 .player-avatar--green {
-  background: #21ca58;
-  border-color: #21ca58;
+  background: var(--player-green);
+  border-color: var(--player-green);
 }
 
 .player-dice-name {
@@ -2018,22 +2149,22 @@ h1 {
 
 .turn-swatch--red,
 .win-swatch--red {
-  background: #ea4936;
+  background: var(--player-red);
 }
 
 .turn-swatch--blue,
 .win-swatch--blue {
-  background: #1e90ff;
+  background: var(--player-blue);
 }
 
 .turn-swatch--yellow,
 .win-swatch--yellow {
-  background: #fac61f;
+  background: var(--player-yellow);
 }
 
 .turn-swatch--green,
 .win-swatch--green {
-  background: #21ca58;
+  background: var(--player-green);
 }
 
 .dice-faces {
@@ -2084,13 +2215,17 @@ h1 {
   grid-area: p5;
   font-size: 1.25rem;
   font-weight: 700;
-  color: #6a6864;
+  color: color-mix(in srgb, var(--dice-pip, #2a2a2a) 65%, var(--dice-from, #fffcf7));
 }
 
 /* Solid mute - avoid translucent bleed over the brown bubble */
+/*
+ * State faces keep a tint of the player's dice (--dice-*, set per seat in
+ * PlayerDice) so a custom dice color stays visible; fallbacks = ivory look.
+ */
 .die-face--spent {
-  --die-face-from: #b5aea6;
-  --die-face-to: #968f87;
+  --die-face-from: color-mix(in srgb, var(--dice-from, #fffcf7) 35%, #8d847b);
+  --die-face-to: color-mix(in srgb, var(--dice-to, #e6e2da) 35%, #6b625b);
   --die-halo: rgb(255 255 255 / 12%);
   border-color: color-mix(in srgb, #1a1a1a 12%, transparent);
   box-shadow: none;
@@ -2102,8 +2237,8 @@ h1 {
 }
 
 .die-face--dimmed {
-  --die-face-from: #c9c5be;
-  --die-face-to: #a39e96;
+  --die-face-from: color-mix(in srgb, var(--dice-from, #fffcf7) 35%, #aca8a0);
+  --die-face-to: color-mix(in srgb, var(--dice-to, #e6e2da) 35%, #7f7a72);
   --die-halo: rgb(255 255 255 / 20%);
   box-shadow: none;
   border-color: color-mix(in srgb, #1a1a1a 14%, transparent);
@@ -2114,8 +2249,8 @@ h1 {
 }
 
 .die-face--empty {
-  --die-face-from: #efebe4;
-  --die-face-to: #d8d3cb;
+  --die-face-from: color-mix(in srgb, var(--dice-from, #fffcf7) 80%, #c0b8a8);
+  --die-face-to: color-mix(in srgb, var(--dice-to, #e6e2da) 80%, #b0a898);
   --die-halo: rgb(255 255 255 / 30%);
   opacity: 0.85;
 }
@@ -2147,7 +2282,7 @@ h1 {
 }
 
 .piece-die-popover {
-  --popover-bg: color-mix(in srgb, var(--bg) 88%, #0a120a);
+  --popover-bg: color-mix(in srgb, var(--bg) 88%, var(--bg-deep));
   --popover-border: color-mix(in srgb, var(--ink) 40%, transparent);
   --popover-arrow: 0.65rem;
   --popover-gap: calc(var(--popover-arrow) + 0.2rem);

@@ -25,6 +25,8 @@ type Props = {
   game: GameState
   matchStats: MatchStats
   seatColors: Record<HomeSeat, PlayerColor>
+  /** Display name per color (follows custom player colors). */
+  colorNames?: Partial<Record<PlayerColor, string>>
   onClose: () => void
 }
 
@@ -162,6 +164,7 @@ export default function StatsPanel({
   game,
   matchStats,
   seatColors,
+  colorNames,
   onClose,
 }: Props) {
   const [now, setNow] = useState(() => Date.now())
@@ -303,7 +306,7 @@ export default function StatsPanel({
               <section
                 key={seat}
                 className="stats-player"
-                aria-label={`Player ${playerIndex + 1} ${color}`}
+                aria-label={`Player ${playerIndex + 1} ${colorNames?.[color] ?? color}`}
               >
                 <header className="stats-player-header">
                   <span className={`win-swatch win-swatch--${color}`} />

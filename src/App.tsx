@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import AboutBox from './components/AboutBox'
 import AppCredit from './components/AppCredit'
 import Board from './components/Board'
@@ -73,6 +73,14 @@ import {
 import { playSound, setSoundEnabled } from './game/sounds'
 import type { GameState, LegalMove } from './game/types'
 import { useKeyboardAssist } from './game/useKeyboardAssist'
+import { getTheme, themeCssVars } from './game/themes'
+import {
+  applyPlayerColors,
+  diceColors,
+  playerColorNames,
+} from './game/playerStyles'
+import PlayerStylesBox from './components/PlayerStylesBox'
+import { BoardPaletteContext } from './components/themeContext'
 
 const ClusterStateDebugMenu = lazy(
   () => import('./components/ClusterStateDebugMenu'),
@@ -105,6 +113,24 @@ function App() {
     () => getBootSession()?.settings ?? DEFAULT_BOARD_SETTINGS,
   )
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [playersOpen, setPlayersOpen] = useState(false)
+  const theme = getTheme(settings.theme)
+  const { playerStyles } = settings
+  // Theme palette with each player's color override on top.
+  const boardPalette = useMemo(
+    () => applyPlayerColors(theme.board, playerStyles),
+    [theme, playerStyles],
+  )
+
+  // Theme chrome lives in CSS vars on <html> so portals/dialogs follow too.
+  useLayoutEffect(() => {
+    const root = document.documentElement
+    const vars = themeCssVars({ ...theme, board: boardPalette })
+    for (const [name, value] of Object.entries(vars)) {
+      root.style.setProperty(name, value)
+    }
+    root.dataset.theme = theme.id
+  }, [theme, boardPalette])
   const [rulesOpen, setRulesOpen] = useState(false)
   const [aboutOpen, setAboutOpen] = useState(false)
   const [quitConfirmOpen, setQuitConfirmOpen] = useState(false)
@@ -275,6 +301,19 @@ function App() {
   })
 
   const seatColors = seatColorsForCombo(settings.homeColorCombo)
+  const colorNames = useMemo(
+    () => playerColorNames(playerStyles),
+    [playerStyles],
+  )
+  const pieceIcons = useMemo(
+    () => ({
+      red: playerStyles.red.icon,
+      blue: playerStyles.blue.icon,
+      yellow: playerStyles.yellow.icon,
+      green: playerStyles.green.icon,
+    }),
+    [playerStyles],
+  )
   const inputLocked =
     isRollingAnim ||
     isPieceAnim ||
@@ -737,6 +776,8 @@ function App() {
         holdLastRoll={rollHandoffLock && showingThisRoll}
         allowRoll={!inputLocked}
         rollFocusToken={isActive ? rollFocusToken : 0}
+        icon={playerStyles[color].icon}
+        diceColors={diceColors(playerStyles[color].dice, boardPalette[color])}
         onRoll={handleRoll}
       />
     )
@@ -752,6 +793,7 @@ function App() {
     .join(' ')
 
   return (
+    <BoardPaletteContext.Provider value={boardPalette}>
     <div className={appClass}>
       <div className="app-toolbar">
         <FullscreenToggle />
@@ -762,6 +804,7 @@ function App() {
           focusToken={menuFocusToken}
           onRules={() => setRulesOpen(true)}
           onSettings={() => setSettingsOpen(true)}
+          onPlayers={() => setPlayersOpen(true)}
           onToggleStats={() => setStatsOpen((open) => !open)}
           onAbout={() => setAboutOpen(true)}
           onLeave={() => setQuitConfirmOpen(true)}
@@ -785,6 +828,8 @@ function App() {
           <div className="board-middle">
             <div className="board-frame">
               <Board
+                pieceIcons={pieceIcons}
+                colorNames={colorNames}
                 caseNumbers={settings.caseNumbers}
                 caseNumberShift={settings.caseNumberShift}
                 homeColorCombo={settings.homeColorCombo}
@@ -830,6 +875,7 @@ function App() {
               !holdWinScreen ? (
                 <WinScreen
                   standings={standings}
+                  colorNames={colorNames}
                   onNewGame={newGame}
                 />
               ) : null}
@@ -850,6 +896,19 @@ function App() {
         />
       ) : null}
 
+      {playersOpen && game !== null ? (
+        <PlayerStylesBox
+          players={game.seats.map((seat, i) => ({
+            color: seatColors[seat],
+            playerNumber: i + 1,
+          }))}
+          styles={playerStyles}
+          themePalette={theme.board}
+          onChange={(next) => setSettings((s) => ({ ...s, playerStyles: next }))}
+          onClose={() => setPlayersOpen(false)}
+        />
+      ) : null}
+
       {aboutOpen ? (
         <AboutBox onClose={() => setAboutOpen(false)} />
       ) : null}
@@ -859,6 +918,7 @@ function App() {
           game={game}
           matchStats={matchStats}
           seatColors={seatColors}
+          colorNames={colorNames}
           onClose={() => setStatsOpen(false)}
         />
       ) : null}
@@ -904,6 +964,7 @@ function App() {
         </DialogWindow>
       ) : null}
     </div>
+    </BoardPaletteContext.Provider>
   )
 }
 
