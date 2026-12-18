@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { START_SQUARES } from './boardLayout'
 import { TRACK_LENGTH } from './constants'
 import {
+  diceValueDistribution,
   emptyMatchStats,
   FAIRNESS_CHI2_SKEW,
   FAIRNESS_MIN_ROLLS,
@@ -223,5 +224,49 @@ describe('match overview helpers', () => {
     expect(ranks[0]!.rank).toBe(1)
     expect(ranks[1]!.rank).toBe(1)
     expect(ranks[0]!.progress).toBe(100)
+  })
+})
+
+describe('diceValueDistribution', () => {
+  it('fair-dice playable probabilities (die or sum)', () => {
+    const rows = diceValueDistribution(emptyMatchStats(1).players[0]!, 'playable')
+    expect(rows.map((r) => r.value)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])
+    // 5: eleven rolls show a 5, plus 1+4, 4+1, 2+3, 3+2 → 15/36
+    expect(rows.map((r) => r.ways)).toEqual([11, 12, 13, 14, 15, 16, 6, 5, 4, 3, 2, 1])
+    expect(rows.every((r) => r.observed === 0)).toBe(true)
+  })
+
+  it('fair-dice sum curve is the 2..12 triangle', () => {
+    const rows = diceValueDistribution(emptyMatchStats(1).players[0]!, 'sum')
+    expect(rows.map((r) => r.ways)).toEqual([1, 2, 3, 4, 5, 6, 5, 4, 3, 2, 1])
+    expect(rows.reduce((s, r) => s + r.expected, 0)).toBeCloseTo(1)
+  })
+
+  it('counts each playable value once per roll', () => {
+    let stats = emptyMatchStats(1)
+    stats = recordRoll(stats, 0, [1, 4]) // 1, 4, 5
+    stats = recordRoll(stats, 0, [5, 5]) // 5, 10
+    stats = recordRoll(stats, 0, [2, 2]) // 2, 4
+    const rows = diceValueDistribution(stats.players[0]!, 'playable')
+    const byValue = (v: number) => rows.find((r) => r.value === v)!
+    expect(byValue(5).count).toBe(2)
+    expect(byValue(4).count).toBe(2)
+    expect(byValue(10).count).toBe(1)
+    expect(byValue(5).observed).toBeCloseTo(2 / 3)
+    const sums = diceValueDistribution(stats.players[0]!, 'sum')
+    expect(sums.find((r) => r.value === 5)!.count).toBe(1)
+  })
+
+  it('fills pairCounts for legacy sessions', () => {
+    const parsed = parseMatchStats(
+      {
+        players: [
+          { eaten: 0, nestReturns: 0, faceCounts: [0, 0, 0, 0, 2, 0], rolls: 1, doubles: 1 },
+        ],
+      },
+      1,
+    )
+    expect(parsed!.players[0]!.pairCounts).toHaveLength(36)
+    expect(diceValueDistribution(parsed!.players[0]!, 'playable')[4]!.observed).toBe(0)
   })
 })
