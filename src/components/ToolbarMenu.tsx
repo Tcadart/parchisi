@@ -10,8 +10,6 @@ type Props = {
   focusToken?: number
   onRules: () => void
   onSettings: () => void
-  /** Per-player looks (shown during a match). */
-  onPlayers?: () => void
   onToggleStats?: () => void
   onAbout: () => void
   onLeave: () => void
@@ -38,7 +36,6 @@ export default function ToolbarMenu({
   focusToken = 0,
   onRules,
   onSettings,
-  onPlayers,
   onToggleStats,
   onAbout,
   onLeave,
@@ -139,22 +136,6 @@ export default function ToolbarMenu({
             </MenuIcon>
             Settings
           </button>
-          {canStats && onPlayers ? (
-            <button
-              type="button"
-              className="toolbar-menu-item"
-              role="menuitem"
-              onClick={() => run(onPlayers)}
-            >
-              <MenuIcon>
-                <path
-                  fill="currentColor"
-                  d="M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5C15 14.17 10.33 13 8 13Zm8 0c-.29 0-.62.02-.97.05A4.22 4.22 0 0 1 17 16.5V19h6v-2.5c0-2.33-4.67-3.5-7-3.5Z"
-                />
-              </MenuIcon>
-              Players
-            </button>
-          ) : null}
           {canStats && onToggleStats ? (
             <button
               type="button"

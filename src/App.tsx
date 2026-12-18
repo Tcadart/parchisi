@@ -82,7 +82,6 @@ import {
   diceColors,
   playerColorNames,
 } from './game/playerStyles'
-import PlayerStylesBox from './components/PlayerStylesBox'
 import { BoardPaletteContext } from './components/themeContext'
 
 const ClusterStateDebugMenu = lazy(
@@ -120,7 +119,6 @@ function App() {
     () => getBootSession()?.settings ?? DEFAULT_BOARD_SETTINGS,
   )
   const [settingsOpen, setSettingsOpen] = useState(false)
-  const [playersOpen, setPlayersOpen] = useState(false)
   const theme = getTheme(settings.theme)
   const { playerStyles } = settings
   // Theme palette with each player's color override on top.
@@ -866,6 +864,21 @@ function App() {
         rollFocusToken={isActive ? rollFocusToken : 0}
         icon={playerStyles[color].icon}
         diceColors={diceColors(playerStyles[color].dice, boardPalette[color])}
+        styleEdit={{
+          style: playerStyles[color],
+          themeColor: theme.board[color],
+          colorName: colorNames[color],
+          otherColors: game.seats
+            .map((s) => seatColors[s])
+            .filter((c) => c !== color)
+            .map((c) => boardPalette[c]),
+          // Functional update: several players may edit at the same time.
+          onChange: (next) =>
+            setSettings((prev) => ({
+              ...prev,
+              playerStyles: { ...prev.playerStyles, [color]: next },
+            })),
+        }}
         onRoll={handleRoll}
       />
     )
@@ -892,7 +905,6 @@ function App() {
           focusToken={menuFocusToken}
           onRules={() => setRulesOpen(true)}
           onSettings={() => setSettingsOpen(true)}
-          onPlayers={() => setPlayersOpen(true)}
           onToggleStats={() => setStatsOpen((open) => !open)}
           onAbout={() => setAboutOpen(true)}
           onLeave={() => setQuitConfirmOpen(true)}
@@ -988,19 +1000,6 @@ function App() {
           settings={settings}
           onChange={setSettings}
           onClose={() => setSettingsOpen(false)}
-        />
-      ) : null}
-
-      {playersOpen && game !== null ? (
-        <PlayerStylesBox
-          players={game.seats.map((seat, i) => ({
-            color: seatColors[seat],
-            playerNumber: i + 1,
-          }))}
-          styles={playerStyles}
-          themePalette={theme.board}
-          onChange={(next) => setSettings((s) => ({ ...s, playerStyles: next }))}
-          onClose={() => setPlayersOpen(false)}
         />
       ) : null}
 
