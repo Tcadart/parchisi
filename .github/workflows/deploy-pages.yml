@@ -1,8 +1,14 @@
 name: Deploy to GitHub Pages
 
+# The root site is the latest v* tag: it deploys on a tag push only.
+# Preview branches (script/build-pages --list) deploy on every push to them.
+# Pushes to main, or to any branch outside the list, do nothing.
+# Every deploy rebuilds the whole site, so each run includes all of it.
+
 on:
   push:
     tags: ['v*']
+    branches: ['**']
   workflow_dispatch:
 
 permissions: {}
@@ -11,36 +17,62 @@ concurrency:
   group: pages
   cancel-in-progress: false
 
+env:
+  # Repository variable PAGES_BRANCHES; empty means use mise.toml's default.
+  PAGES_BRANCHES_OVERRIDE: ${{ vars.PAGES_BRANCHES }}
+
 jobs:
   build:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    outputs:
+      deploy: ${{ steps.gate.outputs.deploy }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # script/build-pages fetches the preview branches
 
       - name: Setup tools
         uses: jdx/mise-action@v2
 
+      - name: Decide whether this push is deployed
+        id: gate
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [[ "$EVENT_NAME" == "workflow_dispatch" || "$REF_TYPE" == "tag" ]] ||
+             mise exec -- ./script/build-pages --list | grep -Fxq "$REF_NAME"; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::${REF_NAME} is main or not in PAGES_BRANCHES; nothing to deploy"
+          fi
+
       - name: Install dependencies
-        run: npm install
+        if: steps.gate.outputs.deploy == 'true'
+        run: mise exec -- npm ci
 
       - name: Test
-        run: npm test
+        if: steps.gate.outputs.deploy == 'true'
+        run: mise exec -- npm test
 
-      - name: Build
-        env:
-          VITE_BASE: /${{ github.event.repository.name }}/
-        run: npm run build
+      - name: Build site (release + preview branches)
+        if: steps.gate.outputs.deploy == 'true'
+        run: mise exec -- ./script/build-pages
 
       - name: Upload Pages artifact
+        if: steps.gate.outputs.deploy == 'true'
         uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: site
 
   deploy:
     needs: build
+    if: needs.build.outputs.deploy == 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages

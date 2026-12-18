@@ -1,0 +1,139 @@
+#!/usr/bin/env bash
+# Build the GitHub Pages site into ./site as one artifact:
+#
+#   /<repo>/          latest v* tag (the release; changes only when a tag is pushed)
+#   /<repo>/<slug>/   each branch in the preview list (rebuilt on every push to it)
+#
+# A failing release build fails the run. A failing preview only warns.
+# The preview list is PAGES_BRANCHES from mise.toml [env]. The GitHub Actions
+# variable PAGES_BRANCHES, passed here as PAGES_BRANCHES_OVERRIDE, wins when set.
+# Previews are built from origin/<branch>, so push a branch before previewing it.
+#
+# Usage:
+#   mise exec -- ./script/build-pages            # full build into ./site
+#   mise exec -- ./script/build-pages --dry      # print the plan only
+#   mise exec -- ./script/build-pages --list     # print preview branches
+#
+# Environment:
+#   GITHUB_REPOSITORY        owner/repo (set by Actions); sets the base path
+#   PAGES_BRANCHES           comma-separated branch names (default from mise.toml)
+#   PAGES_BRANCHES_OVERRIDE  optional, overrides PAGES_BRANCHES when non-empty
+
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+
+SITE="$ROOT/site"
+MAIN_BRANCH=main # never a preview: the root is always the latest release tag
+
+DRY=0
+LIST=0
+for arg in "$@"; do
+  case "$arg" in
+    --dry|--dry-run) DRY=1 ;;
+    --list) LIST=1 ;;
+    -h|--help)
+      sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'
+      exit 0
+      ;;
+    *)
+      echo "error: unknown argument: $arg" >&2
+      exit 1
+      ;;
+  esac
+done
+
+REPO="${GITHUB_REPOSITORY:-}"
+REPO="${REPO##*/}"
+REPO="${REPO:-parchisi}"
+
+# Resolve the preview list: trim spaces, drop empties, main, and duplicates.
+RAW="${PAGES_BRANCHES_OVERRIDE:-${PAGES_BRANCHES:-}}"
+PREVIEWS=()
+IFS=',' read -ra ITEMS <<< "$RAW"
+for item in "${ITEMS[@]+"${ITEMS[@]}"}"; do
+  item="${item//[[:space:]]/}"
+  [[ -n "$item" && "$item" != "$MAIN_BRANCH" ]] || continue
+  if [[ " ${PREVIEWS[*]:-} " == *" $item "* ]]; then
+    continue
+  fi
+  PREVIEWS+=("$item")
+done
+
+# Branch name → URL folder: lowercase, "/" → "-", only [a-z0-9._-] kept.
+slugify() {
+  printf '%s' "$1" | tr '[:upper:]' '[:lower:]' | tr '/' '-' | tr -cd 'a-z0-9._-'
+}
+
+if [[ "$LIST" -eq 1 ]]; then
+  printf '%s\n' "${PREVIEWS[@]+"${PREVIEWS[@]}"}"
+  exit 0
+fi
+
+# Latest release: highest v* tag by version order. Tags are fetched explicitly
+# so that a shallow or branch-only checkout still sees them.
+git fetch --quiet --tags --force origin
+RELEASE_TAG="$(git tag --list 'v*' --sort=-v:refname | head -n 1)"
+if [[ -z "$RELEASE_TAG" ]]; then
+  echo "error: no v* tag found; the root site needs a release tag" >&2
+  exit 1
+fi
+
+if [[ "$DRY" -eq 1 ]]; then
+  echo "Pages plan for ${REPO} [dry-run]"
+  echo "  root (${RELEASE_TAG}) → /${REPO}/"
+  for branch in "${PREVIEWS[@]+"${PREVIEWS[@]}"}"; do
+    echo "  ${branch} → /${REPO}/$(slugify "$branch")/"
+  done
+  exit 0
+fi
+
+# build <git-ref> <label> <base-path> <destination-dir>
+# Builds <git-ref> in a throwaway worktree and copies dist/ to destination.
+build() {
+  local ref="$1" label="$2" base="$3" dest="$4" wt rc=0
+  wt="$(mktemp -d)"
+  git worktree add --quiet --detach "$wt" "$ref" || rc=$?
+  if [[ $rc -eq 0 ]]; then
+    (
+      cd "$wt" &&
+      npm ci --no-audit --no-fund &&
+      VITE_BASE="$base" APP_GIT_BRANCH="$label" npm run build
+    ) || rc=$?
+  fi
+  if [[ $rc -eq 0 ]]; then
+    mkdir -p "$dest" && cp -a "$wt/dist/." "$dest/" || rc=$?
+  fi
+  git worktree remove --force "$wt" 2>/dev/null || rm -rf "$wt"
+  return $rc
+}
+
+rm -rf "$SITE"
+
+echo "Building root from ${RELEASE_TAG} → /${REPO}/"
+if ! build "refs/tags/${RELEASE_TAG}" "$RELEASE_TAG" "/${REPO}/" "$SITE"; then
+  echo "error: ${RELEASE_TAG} build failed; Pages not updated" >&2
+  exit 1
+fi
+
+for branch in "${PREVIEWS[@]+"${PREVIEWS[@]}"}"; do
+  slug="$(slugify "$branch")"
+  if [[ -z "$slug" || "$slug" == .* ]]; then
+    echo "::warning::skipping branch '${branch}': no usable folder name"
+    continue
+  fi
+  if [[ -e "$SITE/$slug" ]]; then
+    echo "::warning::skipping branch '${branch}': folder '${slug}' already used"
+    continue
+  fi
+  echo "Building ${branch} → /${REPO}/${slug}/"
+  if ! git fetch --quiet origin "+refs/heads/${branch}:refs/remotes/origin/${branch}" ||
+     ! build "origin/${branch}" "$branch" "/${REPO}/${slug}/" "$SITE/$slug"; then
+    echo "::warning::preview for '${branch}' failed to build; skipped"
+    rm -rf "$SITE/$slug"
+  fi
+done
+
+echo "Site ready in ${SITE}:"
+(cd "$SITE" && find . -maxdepth 1 -mindepth 1 -printf '  %f\n' | sort)
