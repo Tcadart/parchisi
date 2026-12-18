@@ -1,5 +1,6 @@
 import type { PlayerColor } from '../game/constants'
 import type { MatchStats } from '../game/matchStats'
+import WinMedals from './WinMedals'
 import WinProgressChart from './WinProgressChart'
 
 type Props = {
@@ -44,6 +45,13 @@ export default function WinScreen({
             </li>
           ))}
         </ol>
+      ) : null}
+      {matchStats && playerColors ? (
+        <WinMedals
+          stats={matchStats}
+          colors={playerColors}
+          names={playerColors.map(nameOf)}
+        />
       ) : null}
       {matchStats && playerColors ? (
         <WinProgressChart

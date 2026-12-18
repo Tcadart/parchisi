@@ -599,3 +599,81 @@ export function diceValueDistribution(
     ways: ways[i]!,
   }))
 }
+
+/** Need this many rolls before a seat can get the unluckiest medal. */
+export const LUCK_MIN_ROLLS = 6
+
+/** Mean and variance of the total of two fair d6. */
+const ROLL_TOTAL_MEAN = 7
+const ROLL_TOTAL_VARIANCE = 35 / 6
+
+export type MedalKind = 'topEater' | 'mostEaten' | 'unluckiest'
+
+export type Medal = {
+  kind: MedalKind
+  /** Winners (ties share the medal). */
+  players: number[]
+  /**
+   * topEater: captures made; mostEaten: pieces lost;
+   * unluckiest: average two-dice total per roll (fair dice: 7).
+   */
+  value: number
+}
+
+/**
+ * Dice luck of one seat as a z-score of its summed roll totals vs fair dice:
+ * 0 = average, negative = lower rolls than expected. Null below LUCK_MIN_ROLLS.
+ */
+export function diceLuckScore(player: PlayerMatchStats): number | null {
+  if (player.rolls < LUCK_MIN_ROLLS) return null
+  const pips = player.faceCounts.reduce((sum, n, i) => sum + n * (i + 1), 0)
+  const expected = ROLL_TOTAL_MEAN * player.rolls
+  return (pips - expected) / Math.sqrt(ROLL_TOTAL_VARIANCE * player.rolls)
+}
+
+function topBy(
+  players: PlayerMatchStats[],
+  score: (p: PlayerMatchStats) => number,
+): number[] {
+  const best = Math.max(...players.map(score))
+  if (!(best > 0)) return []
+  return players.flatMap((p, i) => (score(p) === best ? [i] : []))
+}
+
+/**
+ * End-of-match medals. Each is omitted when nobody qualifies (no capture yet,
+ * or nobody rolled below average); ties share the medal.
+ * Unluckiest = lowest dice luck score (below average only); a tie is broken
+ * by more 3-doubles nest returns.
+ */
+export function matchMedals(stats: MatchStats): Medal[] {
+  const { players } = stats
+  const medals: Medal[] = []
+
+  const eaters = topBy(players, (p) => p.eaten)
+  if (eaters.length) {
+    medals.push({ kind: 'topEater', players: eaters, value: players[eaters[0]!]!.eaten })
+  }
+  const eaten = topBy(players, (p) => p.lost)
+  if (eaten.length) {
+    medals.push({ kind: 'mostEaten', players: eaten, value: players[eaten[0]!]!.lost })
+  }
+
+  const luck = players.map((p, i) => ({ i, z: diceLuckScore(p), returns: p.nestReturns }))
+    .filter((r): r is { i: number; z: number; returns: number } => r.z !== null && r.z < 0)
+  if (luck.length) {
+    const EPS = 1e-9
+    const minZ = Math.min(...luck.map((r) => r.z))
+    let tied = luck.filter((r) => r.z - minZ < EPS)
+    const maxReturns = Math.max(...tied.map((r) => r.returns))
+    tied = tied.filter((r) => r.returns === maxReturns)
+    const p = players[tied[0]!.i]!
+    const pips = p.faceCounts.reduce((sum, n, k) => sum + n * (k + 1), 0)
+    medals.push({
+      kind: 'unluckiest',
+      players: tied.map((r) => r.i),
+      value: pips / p.rolls,
+    })
+  }
+  return medals
+}

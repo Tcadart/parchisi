@@ -4,7 +4,10 @@ import { START_SQUARES } from './boardLayout'
 import { TRACK_LENGTH } from './constants'
 import {
   diceValueDistribution,
+  diceLuckScore,
   emptyMatchStats,
+  LUCK_MIN_ROLLS,
+  matchMedals,
   FAIRNESS_CHI2_SKEW,
   FAIRNESS_MIN_ROLLS,
   fairnessSummary,
@@ -313,5 +316,45 @@ describe('match timeline', () => {
     const parsed = parseMatchStats(broken, 2)!
     expect(parsed.timeline).toEqual([])
     expect(parsed.events).toEqual([])
+  })
+})
+
+describe('matchMedals', () => {
+  it('awards top eater / most eaten (ties share) and skips zero counts', () => {
+    let stats = emptyMatchStats(3)
+    expect(matchMedals(stats)).toEqual([])
+    stats = recordCapture(stats, 0, 1)
+    stats = recordCapture(stats, 0, 2)
+    stats = recordCapture(stats, 2, 1)
+    stats = recordCapture(stats, 1, 2)
+    const medals = matchMedals(stats)
+    expect(medals).toEqual([
+      { kind: 'topEater', players: [0], value: 2 },
+      { kind: 'mostEaten', players: [1, 2], value: 2 },
+    ])
+  })
+
+  it('unluckiest = lowest dice totals below average, needs enough rolls', () => {
+    let stats = emptyMatchStats(3)
+    for (let i = 0; i < LUCK_MIN_ROLLS; i++) {
+      stats = recordRoll(stats, 0, [6, 5])
+      stats = recordRoll(stats, 1, [1, 2])
+      stats = recordRoll(stats, 2, [3, 3])
+    }
+    const unlucky = matchMedals(stats).find((m) => m.kind === 'unluckiest')!
+    expect(unlucky.players).toEqual([1])
+    expect(unlucky.value).toBe(3)
+    expect(diceLuckScore(stats.players[0]!)).toBeGreaterThan(0)
+    expect(diceLuckScore(emptyMatchStats(1).players[0]!)).toBeNull()
+  })
+
+  it('breaks an unluckiest tie with 3-doubles returns', () => {
+    let stats = emptyMatchStats(2)
+    for (let i = 0; i < LUCK_MIN_ROLLS; i++) {
+      stats = recordRoll(stats, 0, [1, 2])
+      stats = recordRoll(stats, 1, [2, 1])
+    }
+    stats = recordNestReturn(stats, 1)
+    expect(matchMedals(stats).find((m) => m.kind === 'unluckiest')!.players).toEqual([1])
   })
 })

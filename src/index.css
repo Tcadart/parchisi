@@ -2630,6 +2630,102 @@ h1 {
   text-transform: capitalize;
 }
 
+.win-medals {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: clamp(0.35rem, 1.2cqw, 0.75rem);
+  width: min(94%, 48rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  flex-shrink: 0;
+  font-size: clamp(0.72rem, 2cqw, 1.05rem);
+}
+
+.win-medal {
+  --medal: #e0b13a;
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  flex: 1 1 11em;
+  max-width: 16em;
+  padding: 0.45em 0.7em 0.45em 0.5em;
+  border-radius: 0.6em;
+  border: 1px solid color-mix(in srgb, var(--medal) 55%, transparent);
+  background:
+    linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--medal) 22%, transparent),
+      transparent 70%
+    ),
+    color-mix(in srgb, var(--bg) 88%, transparent);
+}
+
+.win-medal--mostEaten {
+  --medal: #b07cf0;
+}
+
+.win-medal--unluckiest {
+  --medal: #7aa6c9;
+}
+
+/* Round medal: disc with a rim in the medal color */
+.win-medal-badge {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.3em;
+  height: 2.3em;
+  border-radius: 50%;
+  font-size: 1.05em;
+  line-height: 1;
+  background: radial-gradient(
+    circle at 35% 30%,
+    color-mix(in srgb, var(--medal) 45%, #fff),
+    var(--medal) 60%,
+    color-mix(in srgb, var(--medal) 60%, #000)
+  );
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--medal) 50%, #000),
+    0 2px 6px rgb(0 0 0 / 40%);
+}
+
+.win-medal-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.win-medal-title {
+  font-size: 0.78em;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--medal) 70%, var(--ink));
+}
+
+.win-medal-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.win-medal-who .win-swatch {
+  width: 0.75em;
+  height: 0.75em;
+}
+
+.win-medal-detail {
+  font-size: 0.8em;
+  color: color-mix(in srgb, var(--ink) 75%, transparent);
+}
+
 .win-chart {
   margin: 0;
   width: min(94%, 48rem);
