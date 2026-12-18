@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+} from 'react'
 import type { PlayerColor } from '../game/constants'
 import type { HomeSeat } from '../game/homeSeats'
 import {
@@ -8,6 +14,8 @@ import {
   MAX_CONSECUTIVE_DOUBLES,
 } from '../game/rules'
 import DieFace from './DieFace'
+import PieceIconShape from './PieceIconShape'
+import type { DiceColors, PieceIcon } from '../game/playerStyles'
 
 type BonusTone = 'plus10' | 'plus20'
 type DoublesTone = 'green' | 'orange' | 'red'
@@ -50,6 +58,10 @@ type Props = {
   doublesBadgeFlashId?: number
   /** Bump when this seat should take keyboard focus to roll. */
   rollFocusToken?: number
+  /** Player's piece icon, also shown on the avatar. */
+  icon?: PieceIcon
+  /** Player's dice look (face gradient + pips). */
+  diceColors?: DiceColors
   onRoll: () => void
 }
 
@@ -118,6 +130,8 @@ export default function PlayerDice({
   allowRoll,
   doublesBadgeFlashId = 0,
   rollFocusToken = 0,
+  icon = 'crown',
+  diceColors,
   onRoll,
 }: Props) {
   const rowRef = useRef<HTMLDivElement>(null)
@@ -249,7 +263,22 @@ export default function PlayerDice({
   }
 
   return (
-    <div className={slotClass}>
+    <div
+      className={slotClass}
+      style={
+        diceColors
+          ? ({
+              // --dice-* = player's base; state faces (empty/spent/dimmed) tint from it.
+              '--dice-from': diceColors.from,
+              '--dice-to': diceColors.to,
+              '--dice-pip': diceColors.pip,
+              '--die-face-from': diceColors.from,
+              '--die-face-to': diceColors.to,
+              '--die-pip': diceColors.pip,
+            } as CSSProperties)
+          : undefined
+      }
+    >
       <div
         ref={rowRef}
         className={rowClass}
@@ -353,7 +382,13 @@ export default function PlayerDice({
           <span
             className={`player-avatar player-avatar--${color}`}
             aria-hidden
-          />
+          >
+            {icon !== 'none' ? (
+              <svg className="player-avatar-icon" viewBox="-1 -1 2 2">
+                <PieceIconShape icon={icon} r={1.35} />
+              </svg>
+            ) : null}
+          </span>
           <p className="player-dice-name">
             <span className="player-dice-name-label">Player {playerNumber}</span>
           </p>

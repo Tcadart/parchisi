@@ -42,7 +42,9 @@ Dev setup: [`docs/setup.md`](docs/setup.md). Deploy (Pages + Docker): [`docs/dep
 | Setup / win | `src/components/SetupScreen.tsx`, `WinScreen.tsx` | Player count; winner overlay |
 | Match history | `src/components/HistoryPanel.tsx`, `MatchProgressChart.tsx`, `MatchAwards.tsx` | Dialog (menu **History**, win screen button): progress chart (SVG at 1 unit = 1 px, tappable markers), awards, key moments; data from `matchStats` timeline/events |
 | Player-facing rules copy | `public/rules.json` | Classic (and spanish docs); must match engine for classic |
-| Styles | `src/index.css` | Global theme / layout |
+| Color themes | `src/game/themes.ts` | Theme palettes (chrome CSS vars + board/piece colors); `BoardPaletteContext` in `src/components/themeContext.ts` |
+| Per-player looks | `src/game/playerStyles.ts`, `src/components/PlayerStylesBox.tsx`, `PieceIconShape.tsx` | Color override, piece icon, dice style per player (cosmetic only, persisted in settings) |
+| Styles | `src/index.css` | Global theme / layout (`--player-*`, `--bg-deep/panel/shade` vars set at runtime) |
 | GitHub Pages site (latest tag at root + preview branches) | `script/build-pages`, `.github/workflows/deploy-pages.yml` | Preview list in `mise.toml` `PAGES_BRANCHES` (overridable by the `PAGES_BRANCHES` Actions variable) |
 
 Keep game logic in `src/game/*`. Components should stay presentational + event handlers.
