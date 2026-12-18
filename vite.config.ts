@@ -21,7 +21,8 @@ const packageVersion = (
 ).version ?? ''
 
 const appPackageVersion = packageVersion
-const appGitBranch = gitOutput('branch --show-current')
+// script/build-pages builds branches from detached worktrees, so it passes the name in.
+const appGitBranch = process.env.APP_GIT_BRANCH?.trim() || gitOutput('branch --show-current')
 const appGitCommit = gitOutput('rev-parse --short HEAD')
 
 // https://vite.dev/config/

@@ -41,6 +41,7 @@ Dev setup: [`docs/setup.md`](docs/setup.md). Deploy (Pages + Docker): [`docs/dep
 | Setup / win | `src/components/SetupScreen.tsx`, `WinScreen.tsx` | Player count; winner overlay |
 | Player-facing rules copy | `public/rules.json` | Classic (and spanish docs); must match engine for classic |
 | Styles | `src/index.css` | Global theme / layout |
+| GitHub Pages site (latest tag at root + preview branches) | `script/build-pages`, `.github/workflows/deploy-pages.yml` | Preview list in `mise.toml` `PAGES_BRANCHES` (overridable by the `PAGES_BRANCHES` Actions variable) |
 
 Keep game logic in `src/game/*`. Components should stay presentational + event handlers.
 
