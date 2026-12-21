@@ -1301,24 +1301,72 @@ h1 {
   cursor: pointer;
 }
 
-/* Per-player cosmetics dialog (PlayerStylesBox) */
-.player-styles {
-  gap: calc(0.9 * var(--ui));
+/*
+ * Per-player look panel (PlayerStylePanel): non-modal popover anchored to the
+ * player's desk; several can be open while the game keeps running.
+ */
+.player-style-pop {
+  --ui: var(--du, 1rem);
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: calc(0.5 * var(--ui));
+  width: min(calc(18 * var(--ui)), 92vw);
+  padding: calc(0.55 * var(--ui)) calc(0.6 * var(--ui));
+  font-size: calc(0.85 * var(--ui));
+  color: var(--ink);
+  background: color-mix(in srgb, var(--bg) 82%, var(--bg-deep));
+  border: 1px solid color-mix(in srgb, var(--ink) 22%, transparent);
+  border-radius: calc(0.7 * var(--ui));
+  box-shadow: 0 6px 22px rgb(0 0 0 / 45%);
+  pointer-events: auto;
 }
 
-.player-style-card {
-  padding: calc(0.6 * var(--ui)) calc(0.7 * var(--ui));
-  border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
-  border-radius: 10px;
-  gap: calc(0.55 * var(--ui));
+/* Open toward the board: top desks drop down, bottom desks pop up. */
+.board-dice-slot--nw .player-style-pop,
+.board-dice-slot--ne .player-style-pop {
+  top: calc(100% + 0.35 * var(--du, 1rem));
 }
 
-.player-style-legend {
+.board-dice-slot--sw .player-style-pop,
+.board-dice-slot--se .player-style-pop {
+  bottom: calc(100% + 0.35 * var(--du, 1rem));
+}
+
+.board-dice-slot--nw .player-style-pop,
+.board-dice-slot--sw .player-style-pop {
+  left: 0;
+}
+
+.board-dice-slot--ne .player-style-pop,
+.board-dice-slot--se .player-style-pop {
+  right: 0;
+}
+
+.player-style-pop-head {
   display: flex;
   align-items: center;
-  gap: calc(0.45 * var(--ui));
-  padding: 0 calc(0.3 * var(--ui));
+  justify-content: space-between;
+  gap: calc(0.4 * var(--ui));
+}
+
+.player-style-pop-title {
   font-weight: 700;
+}
+
+.player-style-pop-close {
+  font: inherit;
+  font-size: calc(1.2 * var(--ui));
+  line-height: 1;
+  width: calc(1.7 * var(--ui));
+  height: calc(1.7 * var(--ui));
+  padding: 0;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--bg) 50%, var(--bg-deep));
+  border: 1px solid color-mix(in srgb, var(--ink) 25%, transparent);
+  border-radius: 50%;
+  cursor: pointer;
 }
 
 .player-style-name {
@@ -1328,42 +1376,77 @@ h1 {
 
 .player-style-name::before {
   content: '·';
-  margin-right: calc(0.35 * var(--ui));
+  margin: 0 calc(0.35 * var(--ui));
 }
 
-.player-style-swatch {
-  width: calc(0.95 * var(--ui));
-  height: calc(0.95 * var(--ui));
-  border-radius: 50%;
-  border: 1px solid color-mix(in srgb, var(--ink) 50%, transparent);
+.player-style-swatches {
+  gap: calc(0.3 * var(--ui));
 }
 
-.player-style-color {
-  width: calc(2.4 * var(--ui));
-  height: calc(1.6 * var(--ui));
+.player-style-swatch-btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: calc(1.75 * var(--ui));
+  height: calc(1.75 * var(--ui));
   padding: 0;
-  border: 1px solid color-mix(in srgb, var(--ink) 32%, transparent);
-  border-radius: 6px;
-  background: none;
+  font: inherit;
+  font-weight: 700;
+  color: #fff;
+  text-shadow: 0 0 3px rgb(0 0 0 / 80%);
+  border: 2px solid color-mix(in srgb, var(--ink) 25%, transparent);
+  border-radius: 50%;
   cursor: pointer;
 }
 
+.player-style-swatch-btn[aria-checked='true'] {
+  border-color: var(--ui-selected-ring);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ui-selected-ring) 40%, transparent);
+}
+
+/* Color already used by another player */
+.player-style-swatch-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.3;
+}
+
+.player-style-swatch-btn--custom {
+  background: conic-gradient(#e53935, #fdd835, #2e9d4f, #00acc1, #1e6fd9, #8e24aa, #e53935);
+}
+
+/* Native picker stays clickable but invisible over the rainbow swatch */
+.player-style-swatch-btn--custom input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.player-style-swatch-btn:focus-visible,
+.player-style-swatch-btn--custom:focus-within {
+  outline: 2px solid var(--ui-selected-ring);
+  outline-offset: 2px;
+}
+
 .player-style-warn {
+  margin: 0;
+  font-size: calc(0.78 * var(--ui));
   color: color-mix(in srgb, var(--ink) 60%, #ffb347);
-  opacity: 1;
 }
 
 .player-style-options {
   display: flex;
   flex-wrap: wrap;
-  gap: calc(0.35 * var(--ui));
+  gap: calc(0.3 * var(--ui));
 }
 
 .player-style-option {
   display: grid;
   place-items: center;
-  width: calc(2.1 * var(--ui));
-  height: calc(2.1 * var(--ui));
+  width: calc(1.8 * var(--ui));
+  height: calc(1.8 * var(--ui));
   padding: calc(0.2 * var(--ui));
   background: color-mix(in srgb, var(--bg) 50%, var(--bg-deep));
   border: 2px solid transparent;
@@ -2067,6 +2150,39 @@ h1 {
   border-radius: 50%;
   border: 3px solid color-mix(in srgb, var(--ink) 50%, transparent);
   flex-shrink: 0;
+}
+
+.player-avatar--editable {
+  position: relative;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+.player-avatar--editable:focus-visible {
+  outline: 2px solid var(--ui-selected-ring);
+  outline-offset: 2px;
+}
+
+/* Small pencil badge: hints that the avatar opens the look panel */
+.player-avatar-edit {
+  position: absolute;
+  right: -12%;
+  bottom: -12%;
+  display: grid;
+  place-items: center;
+  width: 44%;
+  height: 44%;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--bg) 70%, var(--bg-deep));
+  border: 1px solid color-mix(in srgb, var(--ink) 40%, transparent);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.player-avatar-edit svg {
+  width: 62%;
+  height: 62%;
 }
 
 .player-avatar-icon {

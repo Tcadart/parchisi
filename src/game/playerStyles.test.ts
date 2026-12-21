@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   DEFAULT_PLAYER_STYLES,
+  COLOR_SWATCHES,
   applyPlayerColors,
   colorNameFromHex,
   playerColorName,
@@ -64,5 +65,13 @@ describe('colorNameFromHex / playerColorName', () => {
       yellow: { ...DEFAULT_PLAYER_STYLES.yellow, color: '#9b30ff' },
     }
     expect(playerColorName('yellow', styles)).toBe('Purple')
+  })
+})
+
+describe('COLOR_SWATCHES', () => {
+  it('each quick-pick color has its own name', () => {
+    const names = COLOR_SWATCHES.map(colorNameFromHex)
+    expect(new Set(names).size).toBe(COLOR_SWATCHES.length)
+    expect(names).not.toContain('Custom')
   })
 })

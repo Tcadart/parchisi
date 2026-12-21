@@ -102,6 +102,22 @@ export const DEFAULT_PLAYER_STYLES: PlayerStyles = {
 
 const HEX_RE = /^#[0-9a-f]{6}$/i
 
+/** Quick-pick colors in the per-player panel (a custom picker is also offered). */
+export const COLOR_SWATCHES: readonly string[] = [
+  '#e53935', // red
+  '#fb8c00', // orange
+  '#fdd835', // yellow
+  '#7cb342', // lime
+  '#2e9d4f', // green
+  '#00897b', // teal
+  '#00acc1', // cyan
+  '#1e6fd9', // blue
+  '#8e24aa', // purple
+  '#ec407a', // pink
+  '#6d4c41', // brown
+  '#5a5a5a', // gray
+]
+
 /** Theme palette with each player's color override applied. */
 export function applyPlayerColors(
   palette: BoardPalette,
