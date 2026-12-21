@@ -6,11 +6,14 @@ type Props = {
   canStats?: boolean
   /** Whether the stats panel is open. */
   statsOpen?: boolean
+  /** Whether the match history dialog is open (shown with Stats). */
+  historyOpen?: boolean
   /** Bump to focus the menu trigger (keyboard realm swap). */
   focusToken?: number
   onRules: () => void
   onSettings: () => void
   onToggleStats?: () => void
+  onToggleHistory?: () => void
   onAbout: () => void
   onLeave: () => void
 }
@@ -33,10 +36,12 @@ export default function ToolbarMenu({
   canLeave,
   canStats = false,
   statsOpen = false,
+  historyOpen = false,
   focusToken = 0,
   onRules,
   onSettings,
   onToggleStats,
+  onToggleHistory,
   onAbout,
   onLeave,
 }: Props) {
@@ -151,6 +156,23 @@ export default function ToolbarMenu({
                 />
               </MenuIcon>
               Stats
+            </button>
+          ) : null}
+          {canStats && onToggleHistory ? (
+            <button
+              type="button"
+              className="toolbar-menu-item"
+              role="menuitemcheckbox"
+              aria-checked={historyOpen}
+              onClick={() => run(onToggleHistory)}
+            >
+              <MenuIcon>
+                <path
+                  fill="currentColor"
+                  d="M3 19h18v2H3v-2Zm1.3-3.3 4.9-5.5 3.6 3 5.6-6.6 1.5 1.3-6.9 8.1-3.6-3-3.6 4-1.5-1.3Z"
+                />
+              </MenuIcon>
+              History
             </button>
           ) : null}
           <button

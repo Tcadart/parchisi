@@ -2385,13 +2385,9 @@ h1 {
   display: flex;
   flex-direction: column;
   align-items: center;
-  /* safe: on small boards the recap chart scrolls instead of clipping the title */
-  justify-content: safe center;
-  gap: clamp(0.5rem, 2.5cqw, 1.5rem);
-  padding: clamp(0.5rem, 2cqw, 1rem);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  background: color-mix(in srgb, var(--bg) 80%, transparent);
+  justify-content: center;
+  gap: clamp(1rem, 3cqw, 2rem);
+  background: color-mix(in srgb, var(--bg) 72%, transparent);
   border-radius: 4px;
   z-index: 2;
 }
@@ -2487,226 +2483,278 @@ h1 {
   padding: 0;
   list-style: none;
   display: flex;
-  /* One row (wraps) so the recap chart keeps room on small boards */
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.3em 1em;
-  font-size: clamp(0.95rem, 3cqw, 1.5rem);
+  flex-direction: column;
+  gap: 0.35em;
+  font-size: clamp(1rem, 3.2cqw, 1.75rem);
   text-transform: capitalize;
 }
 
-.win-medals {
+.win-actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: clamp(0.35rem, 1.2cqw, 0.75rem);
-  width: min(94%, 48rem);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  flex-shrink: 0;
-  font-size: clamp(0.72rem, 2cqw, 1.05rem);
-}
-
-.win-medal {
-  --medal: #e0b13a;
-  display: flex;
   align-items: center;
-  gap: 0.55em;
-  flex: 1 1 11em;
-  max-width: 16em;
-  padding: 0.45em 0.7em 0.45em 0.5em;
-  border-radius: 0.6em;
-  border: 1px solid color-mix(in srgb, var(--medal) 55%, transparent);
-  background:
-    linear-gradient(
-      135deg,
-      color-mix(in srgb, var(--medal) 22%, transparent),
-      transparent 70%
-    ),
-    color-mix(in srgb, var(--bg) 88%, transparent);
+  gap: calc(0.6 * var(--ui));
 }
 
-.win-medal--mostEaten {
-  --medal: #b07cf0;
+.win-history-btn {
+  font-size: calc(0.9 * var(--ui));
+  padding: calc(0.45 * var(--ui)) calc(0.9 * var(--ui));
 }
 
-.win-medal--unluckiest {
-  --medal: #7aa6c9;
+/*
+ * Match history dialog (HistoryPanel): progress chart, awards, key moments.
+ * Theme colors only: ink / bg mixes plus the live --player-* palette.
+ */
+.history-dialog {
+  width: min(94vw, calc(40 * var(--ui)));
+  max-height: min(92vh, calc(52 * var(--ui)));
+  background: var(--bg);
 }
 
-/* Round medal: disc with a rim in the medal color */
-.win-medal-badge {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 2.3em;
-  height: 2.3em;
-  border-radius: 50%;
-  font-size: 1.05em;
-  line-height: 1;
-  background: radial-gradient(
-    circle at 35% 30%,
-    color-mix(in srgb, var(--medal) 45%, #fff),
-    var(--medal) 60%,
-    color-mix(in srgb, var(--medal) 60%, #000)
-  );
-  box-shadow:
-    0 0 0 2px color-mix(in srgb, var(--medal) 50%, #000),
-    0 2px 6px rgb(0 0 0 / 40%);
-}
-
-.win-medal-text {
+.history-section {
   display: flex;
   flex-direction: column;
-  min-width: 0;
-  line-height: 1.2;
-}
-
-.win-medal-title {
-  font-size: 0.78em;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: color-mix(in srgb, var(--medal) 70%, var(--ink));
-}
-
-.win-medal-who {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3em;
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.win-medal-who .win-swatch {
-  width: 0.75em;
-  height: 0.75em;
-}
-
-.win-medal-detail {
-  font-size: 0.8em;
-  color: color-mix(in srgb, var(--ink) 75%, transparent);
-}
-
-.win-chart {
-  margin: 0;
-  width: min(94%, 48rem);
-  padding: clamp(0.35rem, 1.5cqw, 0.75rem);
-  border-radius: 0.5rem;
+  gap: calc(0.45 * var(--ui));
+  padding: calc(0.55 * var(--ui)) calc(0.6 * var(--ui));
   border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
-  flex-shrink: 0;
+  border-radius: calc(0.4 * var(--ui));
 }
 
-.win-chart-svg {
-  display: block;
+.history-empty {
+  margin: 0;
+  font-size: calc(0.82 * var(--ui));
+  opacity: 0.75;
+}
+
+.history-chart {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(0.45 * var(--ui));
+}
+
+/* Measured by the chart: its SVG uses 1 unit = 1 px (fixed-size labels). */
+.history-chart-box {
   width: 100%;
-  height: auto;
+  min-width: 0;
+}
+
+.history-chart-svg {
+  display: block;
+  max-width: 100%;
   overflow: visible;
 }
 
-.win-chart-axis {
-  stroke: color-mix(in srgb, var(--ink) 40%, transparent);
+.history-axis {
+  stroke: color-mix(in srgb, var(--ink) 45%, transparent);
   stroke-width: 1;
 }
 
-.win-chart-grid {
+.history-grid {
   stroke: color-mix(in srgb, var(--ink) 14%, transparent);
   stroke-width: 1;
-  stroke-dasharray: 3 3;
+  stroke-dasharray: 3 4;
 }
 
-.win-chart-label {
-  font-size: 8px;
+.history-label {
+  font-size: 12px;
   fill: color-mix(in srgb, var(--ink) 75%, transparent);
   font-variant-numeric: tabular-nums;
 }
 
-.win-chart-line {
+.history-line {
   fill: none;
-  stroke-width: 2;
+  stroke-width: 2.5;
   stroke-linejoin: round;
   stroke-linecap: round;
 }
 
-.win-chart-stroke--red { stroke: var(--player-red, #ea4936); }
-.win-chart-stroke--blue { stroke: var(--player-blue, #1e90ff); }
-.win-chart-stroke--yellow { stroke: var(--player-yellow, #fac61f); }
-.win-chart-stroke--green { stroke: var(--player-green, #21ca58); }
-.win-chart-stroke--neutral { stroke: color-mix(in srgb, var(--ink) 70%, transparent); }
-.win-chart-fill--red { fill: var(--player-red, #ea4936); }
-.win-chart-fill--blue { fill: var(--player-blue, #1e90ff); }
-.win-chart-fill--yellow { fill: var(--player-yellow, #fac61f); }
-.win-chart-fill--green { fill: var(--player-green, #21ca58); }
-.win-chart-fill--neutral { fill: color-mix(in srgb, var(--ink) 70%, transparent); }
+.history-stroke--red { stroke: var(--player-red, #ea4936); }
+.history-stroke--blue { stroke: var(--player-blue, #1e90ff); }
+.history-stroke--yellow { stroke: var(--player-yellow, #fac61f); }
+.history-stroke--green { stroke: var(--player-green, #21ca58); }
+.history-stroke--neutral { stroke: color-mix(in srgb, var(--ink) 75%, transparent); }
+.history-fill--red { fill: var(--player-red, #ea4936); }
+.history-fill--blue { fill: var(--player-blue, #1e90ff); }
+.history-fill--yellow { fill: var(--player-yellow, #fac61f); }
+.history-fill--green { fill: var(--player-green, #21ca58); }
+.history-fill--neutral { fill: color-mix(in srgb, var(--ink) 75%, transparent); }
+.history-bg--red { background: var(--player-red, #ea4936); }
+.history-bg--blue { background: var(--player-blue, #1e90ff); }
+.history-bg--yellow { background: var(--player-yellow, #fac61f); }
+.history-bg--green { background: var(--player-green, #21ca58); }
 
-.win-chart-hit {
+.history-marker {
+  cursor: pointer;
+}
+
+.history-hit {
   fill: transparent;
 }
 
-.win-chart-marker:hover .win-chart-hit {
-  fill: color-mix(in srgb, var(--ink) 18%, transparent);
+.history-marker:hover .history-hit {
+  fill: color-mix(in srgb, var(--ink) 14%, transparent);
 }
 
-.win-chart-icon-bg {
+.history-selected-ring {
+  fill: none;
+  stroke: var(--ui-selected-ring);
+  stroke-width: 2;
+}
+
+.history-icon-disc {
   fill: var(--bg);
-  stroke-width: 1.6;
+  stroke-width: 2;
 }
 
-.win-chart-icon-x {
+.history-icon-mark {
+  fill: none;
   stroke: var(--ink);
-  stroke-width: 1.6;
+  stroke-width: 1.8;
   stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.win-chart-icon-penalty {
-  fill: #c62828;
-  stroke-width: 1.4;
-}
-
-.win-chart-icon-text {
-  font-size: 7px;
-  font-weight: 700;
-  fill: #fff;
-}
-
-.win-chart-icon-star {
+.history-icon-star {
   stroke: var(--bg);
-  stroke-width: 1;
+  stroke-width: 1.2;
+  stroke-linejoin: round;
 }
 
-.win-chart-legend {
+.history-glyph {
+  width: calc(1.15 * var(--ui));
+  height: calc(1.15 * var(--ui));
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+.history-chart-caption {
+  display: flex;
+  flex-direction: column;
+  gap: calc(0.35 * var(--ui));
+}
+
+.history-legend {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.2rem 0.75rem;
-  margin-top: 0.3rem;
-  font-size: clamp(0.7rem, 1.9cqw, 1.15rem);
+  gap: calc(0.25 * var(--ui)) calc(0.9 * var(--ui));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: calc(0.82 * var(--ui));
+}
+
+.history-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(0.35 * var(--ui));
+}
+
+.history-legend-line {
+  width: calc(1 * var(--ui));
+  height: 3px;
+  border-radius: 2px;
+}
+
+.history-chart-detail {
+  margin: 0;
+  min-height: 1.4em;
+  font-size: calc(0.82 * var(--ui));
+  color: color-mix(in srgb, var(--ink) 80%, transparent);
+}
+
+.history-awards {
+  display: flex;
+  flex-direction: column;
+  gap: calc(0.35 * var(--ui));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.history-award {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: calc(0.5 * var(--ui));
+  font-size: calc(0.88 * var(--ui));
+}
+
+.history-award-icon {
+  width: calc(1.2 * var(--ui));
+  height: calc(1.2 * var(--ui));
+  color: color-mix(in srgb, var(--ink) 80%, transparent);
+}
+
+.history-award-title {
   color: color-mix(in srgb, var(--ink) 85%, transparent);
 }
 
-.win-chart-legend-item {
+.history-award-who {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: calc(0.2 * var(--ui)) calc(0.6 * var(--ui));
+  font-weight: 600;
+}
+
+.history-award-player {
   display: inline-flex;
   align-items: center;
-  gap: 0.3em;
-  white-space: nowrap;
+  gap: calc(0.3 * var(--ui));
 }
 
-/* Small boards: chart may push past the fold - keep the action reachable. */
-.win-screen > .play-btn {
-  position: sticky;
-  bottom: 0;
-  flex-shrink: 0;
-  box-shadow: 0 -0.5rem 1rem color-mix(in srgb, var(--bg) 70%, transparent);
+.history-award-value {
+  min-width: 3.5em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
 }
 
-.win-chart-legend-icon {
-  width: 1.15em;
-  height: 1.15em;
-  overflow: visible;
+.history-moments {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.history-moment {
+  display: grid;
+  grid-template-columns: 4.6em auto 1fr;
+  align-items: center;
+  gap: calc(0.45 * var(--ui));
+  width: 100%;
+  padding: calc(0.3 * var(--ui)) calc(0.4 * var(--ui));
+  font: inherit;
+  font-size: calc(0.84 * var(--ui));
+  text-align: left;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: calc(0.3 * var(--ui));
+  cursor: pointer;
+}
+
+.history-moment:hover {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+
+.history-moment.is-selected {
+  border-color: var(--ui-selected-ring);
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+
+.history-moment:focus-visible {
+  outline: 2px solid var(--ui-selected-ring);
+  outline-offset: 1px;
+}
+
+.history-moment-turn {
+  font-variant-numeric: tabular-nums;
+  color: color-mix(in srgb, var(--ink) 70%, transparent);
 }
 
 .win-screen .win-swatch {

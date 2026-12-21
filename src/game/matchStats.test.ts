@@ -26,6 +26,7 @@ import {
   recordFinish,
   recordNestReturn,
   recordProgress,
+  sampleTurn,
   recordRoll,
   trackProgressFromStart,
 } from './matchStats'
@@ -356,5 +357,24 @@ describe('matchMedals', () => {
     }
     stats = recordNestReturn(stats, 1)
     expect(matchMedals(stats).find((m) => m.kind === 'unluckiest')!.players).toEqual([1])
+  })
+})
+
+describe('sampleTurn', () => {
+  it('maps a timeline sample to a 1-based turn (all seats rolling once)', () => {
+    const stats = {
+      ...emptyMatchStats(2),
+      timeline: [
+        { rolls: 0, progress: [0, 0] },
+        { rolls: 3, progress: [1, 0] },
+        { rolls: 8, progress: [2, 1] },
+      ],
+    }
+    expect(sampleTurn(stats, 0)).toBe(1)
+    expect(sampleTurn(stats, 1)).toBe(2)
+    expect(sampleTurn(stats, 2)).toBe(4)
+    // Out-of-range samples clamp to the last one.
+    expect(sampleTurn(stats, 99)).toBe(4)
+    expect(sampleTurn(emptyMatchStats(2), 0)).toBe(1)
   })
 })

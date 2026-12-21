@@ -1,28 +1,14 @@
 import type { PlayerColor } from '../game/constants'
-import type { MatchStats } from '../game/matchStats'
-import WinMedals from './WinMedals'
-import WinProgressChart from './WinProgressChart'
 
 type Props = {
   /** Finish order (1st … last). */
   standings: PlayerColor[]
-  /** Match history for the progress recap chart (optional). */
-  matchStats?: MatchStats
-  /** Color per playerIndex (chart series order). */
-  playerColors?: PlayerColor[]
+  /** Opens the match history dialog (chart, awards, key moments). */
+  onShowHistory?: () => void
   onNewGame: () => void
 }
 
-function defaultName(color: PlayerColor): string {
-  return color.charAt(0).toUpperCase() + color.slice(1)
-}
-
-export default function WinScreen({
-  standings,
-  matchStats,
-  playerColors,
-  onNewGame,
-}: Props) {
+export default function WinScreen({ standings, onShowHistory, onNewGame }: Props) {
   const winner = standings[0]
   return (
     <div className="win-screen" role="dialog" aria-label="Game over">
@@ -42,23 +28,20 @@ export default function WinScreen({
           ))}
         </ol>
       ) : null}
-      {matchStats && playerColors ? (
-        <WinMedals
-          stats={matchStats}
-          colors={playerColors}
-          names={playerColors.map(defaultName)}
-        />
-      ) : null}
-      {matchStats && playerColors ? (
-        <WinProgressChart
-          stats={matchStats}
-          colors={playerColors}
-          names={playerColors.map(defaultName)}
-        />
-      ) : null}
-      <button type="button" className="play-btn" onClick={onNewGame}>
-        New game
-      </button>
+      <div className="win-actions">
+        {onShowHistory ? (
+          <button
+            type="button"
+            className="settings-btn win-history-btn"
+            onClick={onShowHistory}
+          >
+            Match history
+          </button>
+        ) : null}
+        <button type="button" className="play-btn" onClick={onNewGame}>
+          New game
+        </button>
+      </div>
     </div>
   )
 }

@@ -21,6 +21,7 @@ import SetupScreen from './components/SetupScreen'
 import StatsPanel from './components/StatsPanel'
 import ToolbarMenu from './components/ToolbarMenu'
 import WinScreen from './components/WinScreen'
+import HistoryPanel from './components/HistoryPanel'
 import {
   clearYourTurnAnnouncement,
   firstPlayablePiece,
@@ -96,6 +97,10 @@ const AUTO_WATCH_STEP_MS = 60
 /** Dev watch mode: piece glide speed (beyond the settings slider max). */
 const AUTO_WATCH_ANIM_SPEED = 25
 
+function capitalizeColor(color: PlayerColor): string {
+  return color.charAt(0).toUpperCase() + color.slice(1)
+}
+
 const CORNER_SEATS: HomeSeat[] = ['nw', 'ne', 'sw', 'se']
 
 /** Load session once so lazy useState initializers share the same snapshot. */
@@ -117,6 +122,7 @@ function App() {
   const [quitConfirmOpen, setQuitConfirmOpen] = useState(false)
   const [debugDiceOpen, setDebugDiceOpen] = useState(false)
   const [statsOpen, setStatsOpen] = useState(false)
+  const [historyOpen, setHistoryOpen] = useState(false)
   const [playerCount, setPlayerCount] = useState<2 | 3 | 4>(
     () => getBootSession()?.playerCount ?? 4,
   )
@@ -277,6 +283,7 @@ function App() {
       quitConfirmOpen,
       debugDiceOpen,
       statsOpen,
+      historyOpen,
     },
     diePickerOpen,
     setDiePickerOpen,
@@ -551,6 +558,7 @@ function App() {
     setPlayerLastRolls(seats.map(() => null))
     setMatchStats(emptyMatchStats(seats.length))
     setStatsOpen(false)
+    setHistoryOpen(false)
     pendingFinishRef.current = null
     setFinishBurst(null)
     setHoldWinScreen(false)
@@ -585,6 +593,7 @@ function App() {
     setPlayerLastRolls([])
     setMatchStats(emptyMatchStats(0))
     setStatsOpen(false)
+    setHistoryOpen(false)
     pendingFinishRef.current = null
     setFinishBurst(null)
     setHoldWinScreen(false)
@@ -847,10 +856,12 @@ function App() {
           canLeave={playing}
           canStats={playing}
           statsOpen={statsOpen}
+          historyOpen={historyOpen}
           focusToken={menuFocusToken}
           onRules={() => setRulesOpen(true)}
           onSettings={() => setSettingsOpen(true)}
           onToggleStats={() => setStatsOpen((open) => !open)}
+          onToggleHistory={() => setHistoryOpen((open) => !open)}
           onAbout={() => setAboutOpen(true)}
           onLeave={() => setQuitConfirmOpen(true)}
         />
@@ -923,8 +934,7 @@ function App() {
               !holdWinScreen ? (
                 <WinScreen
                   standings={standings}
-                  matchStats={matchStats}
-                  playerColors={game.seats.map((seat) => seatColors[seat])}
+                  onShowHistory={() => setHistoryOpen(true)}
                   onNewGame={newGame}
                 />
               ) : null}
@@ -955,6 +965,16 @@ function App() {
           matchStats={matchStats}
           seatColors={seatColors}
           onClose={() => setStatsOpen(false)}
+        />
+      ) : null}
+
+      {historyOpen && game !== null ? (
+        <HistoryPanel
+          matchStats={matchStats}
+          colors={game.seats.map((seat) => seatColors[seat])}
+          names={game.seats.map((seat) => capitalizeColor(seatColors[seat]))}
+          finished={game.phase === 'won'}
+          onClose={() => setHistoryOpen(false)}
         />
       ) : null}
 

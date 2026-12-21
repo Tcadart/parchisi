@@ -217,6 +217,31 @@ export function recordCapture(
   return withEvent(next, { kind: 'capture', player: victimIndex, by: eaterIndex })
 }
 
+/**
+ * Turn (1-based, all seats rolling once = one turn) at which a timeline
+ * sample was taken; events use the sample that shows their result.
+ */
+export function sampleTurn(stats: MatchStats, sample: number): number {
+  const { timeline } = stats
+  if (timeline.length === 0) return 1
+  const n = Math.max(1, stats.players.length)
+  const s = timeline[Math.min(Math.max(0, sample), timeline.length - 1)]!
+  return Math.max(1, Math.ceil(s.rolls / n))
+}
+
+/** One-line description of a match event (history chart and list). */
+export function eventText(e: MatchEvent, names: string[]): string {
+  const who = names[e.player] ?? `Player ${e.player + 1}`
+  switch (e.kind) {
+    case 'capture':
+      return `${names[e.by ?? -1] ?? 'Opponent'} captured a piece of ${who}`
+    case 'nestReturn':
+      return `${who} rolled 3 doubles: a piece went back to the nest`
+    case 'finish':
+      return `${who} brought a piece home`
+  }
+}
+
 /** Record one piece reaching the center (timeline event only). */
 export function recordFinish(stats: MatchStats, playerIndex: number): MatchStats {
   if (playerIndex < 0 || playerIndex >= stats.players.length) return stats
