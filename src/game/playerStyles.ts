@@ -121,15 +121,87 @@ export const COLOR_SWATCHES: readonly string[] = [
   '#5a5a5a', // gray
 ]
 
-/** Theme palette with each player's color override applied. */
+/**
+ * Minimum perceptual distance (CIE76 ΔE in Lab) between two players' colors.
+ * Blocks same-hue near-duplicates (lime/green, teal/cyan, brown/gray) while
+ * still allowing clearly distinct neighbours such as orange vs yellow.
+ */
+export const MIN_PLAYER_COLOR_DISTANCE = 30
+
+function hexToLab(hex: string): [number, number, number] {
+  const n = parseInt(hex.slice(1), 16)
+  const lin = (c: number) => {
+    const v = c / 255
+    return v > 0.04045 ? ((v + 0.055) / 1.055) ** 2.4 : v / 12.92
+  }
+  const r = lin((n >> 16) & 255)
+  const g = lin((n >> 8) & 255)
+  const b = lin(n & 255)
+  // sRGB → XYZ (D65), normalized by the reference white.
+  const x = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047
+  const y = 0.2126 * r + 0.7152 * g + 0.0722 * b
+  const z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883
+  const f = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116)
+  return [116 * f(y) - 16, 500 * (f(x) - f(y)), 200 * (f(y) - f(z))]
+}
+
+/** Perceptual distance between two hex colors (0 = identical). */
+export function colorDistance(a: string, b: string): number {
+  if (!HEX_RE.test(a) || !HEX_RE.test(b)) {
+    return a.toLowerCase() === b.toLowerCase() ? 0 : Infinity
+  }
+  const [l1, a1, b1] = hexToLab(a)
+  const [l2, a2, b2] = hexToLab(b)
+  return Math.hypot(l1 - l2, a1 - a2, b1 - b2)
+}
+
+/** True when `color` is the same as, or too close to, any of `others`. */
+export function isColorTooClose(
+  color: string,
+  others: readonly string[],
+): boolean {
+  return others.some((o) => colorDistance(color, o) < MIN_PLAYER_COLOR_DISTANCE)
+}
+
+/**
+ * Theme palette with each player's color override applied.
+ *
+ * Among `seated` players, an override is dropped (back to the theme color)
+ * when it is too close to another seated player's color, so a theme switch
+ * or a bigger table can never put two look-alike colors on the board.
+ * Theme colors win over overrides; earlier seats win among overrides.
+ */
 export function applyPlayerColors(
   palette: BoardPalette,
   styles: PlayerStyles,
+  seated: readonly PlayerColor[] = PLAYER_COLORS,
 ): BoardPalette {
   const next = { ...palette }
+  const withOverride = seated.filter((c) => styles[c].color)
+  const dropped = new Set<PlayerColor>()
+  // A dropped override falls back to a theme color that may clash with an
+  // override accepted earlier, so re-run until nothing new gets dropped.
+  for (;;) {
+    const fixed = seated
+      .filter((c) => !styles[c].color || dropped.has(c))
+      .map((c) => palette[c])
+    const accepted: string[] = []
+    let changed = false
+    for (const c of withOverride) {
+      if (dropped.has(c)) continue
+      const hex = styles[c].color!
+      if (isColorTooClose(hex, [...fixed, ...accepted])) {
+        dropped.add(c)
+        changed = true
+        break
+      }
+      accepted.push(hex)
+    }
+    if (!changed) break
+  }
   for (const c of PLAYER_COLORS) {
     const override = styles[c].color
-    if (override) next[c] = override
+    if (override && !dropped.has(c)) next[c] = override
   }
   return next
 }

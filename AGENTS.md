@@ -43,7 +43,7 @@ Dev setup: [`docs/setup.md`](docs/setup.md). Deploy (Pages + Docker): [`docs/dep
 | Match history | `src/components/HistoryPanel.tsx`, `MatchProgressChart.tsx`, `MatchAwards.tsx` | Dialog (menu **History**, win screen button): progress chart (SVG at 1 unit = 1 px, tappable markers), awards, key moments; data from `matchStats` timeline/events |
 | Player-facing rules copy | `public/rules.json` | Classic (and spanish docs); must match engine for classic |
 | Color themes | `src/game/themes.ts` | Theme palettes (chrome CSS vars + board/piece colors); `BoardPaletteContext` in `src/components/themeContext.ts` |
-| Per-player looks | `src/game/playerStyles.ts`, `src/components/PlayerStylePanel.tsx`, `PieceIconShape.tsx` | Name, color override, piece icon, dice style per player (cosmetic only, persisted in settings); edited in game via each avatar → non-modal panel (closes on outside click / Escape), others keep playing |
+| Per-player looks | `src/game/playerStyles.ts`, `src/components/PlayerStylePanel.tsx`, `PieceIconShape.tsx` | Name, color override, piece icon, dice style per player (cosmetic only, persisted in settings); edited in game via each avatar → non-modal panel (closes on outside click / Escape), others keep playing; colors too close to another seated player are blocked (`MIN_PLAYER_COLOR_DISTANCE`, ΔE) |
 | Styles | `src/index.css` | Global theme / layout (`--player-*`, `--bg-deep/panel/shade` vars set at runtime) |
 | GitHub Pages site (latest tag at root + preview branches) | `script/build-pages`, `.github/workflows/deploy-pages.yml` | Preview list in `mise.toml` `PAGES_BRANCHES` (overridable by the `PAGES_BRANCHES` Actions variable) |
 

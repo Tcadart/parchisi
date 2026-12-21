@@ -9,6 +9,9 @@ import {
   parsePlayerStyles,
   playerLabel,
   PLAYER_NAME_MAX,
+  colorDistance,
+  isColorTooClose,
+  MIN_PLAYER_COLOR_DISTANCE,
 } from './playerStyles'
 import { THEMES } from './themes'
 
@@ -70,6 +73,92 @@ describe('applyPlayerColors', () => {
     expect(palette.green).toBe('#ff00ff')
     expect(palette.red).toBe(base.red)
     expect(palette.board).toBe(base.board)
+  })
+})
+
+describe('color closeness', () => {
+  it('measures identical colors as 0 and distinct ones as far apart', () => {
+    expect(colorDistance('#e53935', '#E53935')).toBe(0)
+    expect(colorDistance('#e53935', '#1e6fd9')).toBeGreaterThan(
+      MIN_PLAYER_COLOR_DISTANCE,
+    )
+  })
+
+  it('blocks look-alikes but allows distinct neighbours', () => {
+    const classic = THEMES.classic.board
+    // Same hue as the classic red / green players.
+    expect(isColorTooClose('#e53935', [classic.red])).toBe(true)
+    expect(isColorTooClose('#2e9d4f', [classic.green])).toBe(true)
+    expect(isColorTooClose('#6d4c41', ['#5a5a5a'])).toBe(true) // brown vs gray
+    // Clearly different on the board.
+    expect(isColorTooClose('#fb8c00', ['#fdd835'])).toBe(false) // orange vs yellow
+    expect(isColorTooClose('#8e24aa', [classic.red, classic.blue])).toBe(false)
+  })
+
+  it('never lets two theme colors of a built-in theme clash', () => {
+    for (const theme of Object.values(THEMES)) {
+      const { red, blue, yellow, green } = theme.board
+      const colors = [red, blue, yellow, green]
+      colors.forEach((c, i) => {
+        expect(isColorTooClose(c, colors.filter((_, j) => j !== i))).toBe(false)
+      })
+    }
+  })
+})
+
+describe('applyPlayerColors conflicts', () => {
+  const base = THEMES.classic.board
+
+  it('ignores an override too close to another seated player', () => {
+    const palette = applyPlayerColors(base, {
+      ...DEFAULT_PLAYER_STYLES,
+      // Blue player picks a red: clashes with the red player.
+      blue: { ...DEFAULT_PLAYER_STYLES.blue, color: '#e53935' },
+    })
+    expect(palette.blue).toBe(base.blue)
+  })
+
+  it('only checks seated players', () => {
+    const styles = {
+      ...DEFAULT_PLAYER_STYLES,
+      blue: { ...DEFAULT_PLAYER_STYLES.blue, color: '#e53935' },
+    }
+    // Red is not at the table: the red-ish override is fine.
+    expect(applyPlayerColors(base, styles, ['blue', 'yellow']).blue).toBe('#e53935')
+    expect(applyPlayerColors(base, styles, ['blue', 'red']).blue).toBe(base.blue)
+  })
+
+  it('keeps the earlier seat when two overrides clash', () => {
+    const palette = applyPlayerColors(
+      base,
+      {
+        ...DEFAULT_PLAYER_STYLES,
+        red: { ...DEFAULT_PLAYER_STYLES.red, color: '#8e24aa' },
+        blue: { ...DEFAULT_PLAYER_STYLES.blue, color: '#8e24aa' },
+      },
+      ['red', 'blue'],
+    )
+    expect(palette.red).toBe('#8e24aa')
+    expect(palette.blue).toBe(base.blue)
+  })
+
+  it('re-checks when a dropped override falls back onto an accepted one', () => {
+    // Red takes a blue swatch (accepted while blue is purple); blue's purple
+    // clashes with green's purple, so blue falls back to its theme blue,
+    // which now clashes with red's blue: red must drop too.
+    const palette = applyPlayerColors(
+      base,
+      {
+        ...DEFAULT_PLAYER_STYLES,
+        green: { ...DEFAULT_PLAYER_STYLES.green, color: '#8e24aa' },
+        red: { ...DEFAULT_PLAYER_STYLES.red, color: '#1e6fd9' },
+        blue: { ...DEFAULT_PLAYER_STYLES.blue, color: '#8e24aa' },
+      },
+      ['green', 'red', 'blue'],
+    )
+    expect(palette.green).toBe('#8e24aa')
+    expect(palette.blue).toBe(base.blue)
+    expect(palette.red).toBe(base.red)
   })
 })
 

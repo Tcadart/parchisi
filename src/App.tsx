@@ -37,7 +37,7 @@ import {
   DEFAULT_BOARD_SETTINGS,
   type BoardSettings,
 } from './game/boardSettings'
-import type { PlayerColor } from './game/constants'
+import { PLAYER_COLORS, type PlayerColor } from './game/constants'
 import {
   captureCycleSnap,
   resolveMercyRoll,
@@ -122,21 +122,6 @@ function App() {
   const [settingsOpen, setSettingsOpen] = useState(false)
   const theme = getTheme(settings.theme)
   const { playerStyles } = settings
-  // Theme palette with each player's color override on top.
-  const boardPalette = useMemo(
-    () => applyPlayerColors(theme.board, playerStyles),
-    [theme, playerStyles],
-  )
-
-  // Theme chrome lives in CSS vars on <html> so portals/dialogs follow too.
-  useLayoutEffect(() => {
-    const root = document.documentElement
-    const vars = themeCssVars({ ...theme, board: boardPalette })
-    for (const [name, value] of Object.entries(vars)) {
-      root.style.setProperty(name, value)
-    }
-    root.dataset.theme = theme.id
-  }, [theme, boardPalette])
   const [rulesOpen, setRulesOpen] = useState(false)
   const [aboutOpen, setAboutOpen] = useState(false)
   const [quitConfirmOpen, setQuitConfirmOpen] = useState(false)
@@ -152,6 +137,26 @@ function App() {
   const [game, setGame] = useState<GameState | null>(
     () => getBootSession()?.game ?? null,
   )
+
+  // Theme palette with each player's color override on top (overrides too
+  // close to another seated player's color are ignored).
+  const gameSeatsForPalette = game?.seats
+  const boardPalette = useMemo(() => {
+    const seatColorMap = seatColorsForCombo(settings.homeColorCombo)
+    const seated = gameSeatsForPalette?.map((seat) => seatColorMap[seat])
+    return applyPlayerColors(theme.board, playerStyles, seated)
+  }, [theme, playerStyles, gameSeatsForPalette, settings.homeColorCombo])
+
+  // Theme chrome lives in CSS vars on <html> so portals/dialogs follow too.
+  useLayoutEffect(() => {
+    const root = document.documentElement
+    const vars = themeCssVars({ ...theme, board: boardPalette })
+    for (const [name, value] of Object.entries(vars)) {
+      root.style.setProperty(name, value)
+    }
+    root.dataset.theme = theme.id
+  }, [theme, boardPalette])
+
   const [playerLastRolls, setPlayerLastRolls] = useState<
     ([number, number] | null)[]
   >(() => getBootSession()?.playerLastRolls ?? [])
@@ -323,10 +328,17 @@ function App() {
     if (!gamePieces || !gameSeats) return
     setMatchStats((prev) => recordProgress(prev, gameSeats, gamePieces))
   }, [gamePieces, gameSeats])
-  const colorNames = useMemo(
-    () => playerColorNames(playerStyles),
-    [playerStyles],
-  )
+  // Names follow what is on the board: an ignored color override is not named.
+  const colorNames = useMemo(() => {
+    const shown = { ...playerStyles }
+    for (const c of PLAYER_COLORS) {
+      const custom = playerStyles[c].color
+      if (custom && custom.toLowerCase() !== boardPalette[c].toLowerCase()) {
+        shown[c] = { ...playerStyles[c], color: null }
+      }
+    }
+    return playerColorNames(shown)
+  }, [playerStyles, boardPalette])
   const pieceIcons = useMemo(
     () => ({
       red: playerStyles.red.icon,

@@ -72,8 +72,9 @@ describe('PlayerDice', () => {
 
     fireEvent.click(screen.getByRole('radio', { name: 'Blue' }))
     expect(onChange).toHaveBeenCalledWith({ ...DEFAULT_PLAYER_STYLE, color: '#1e6fd9' })
-    // Another player's color can't be picked.
+    // Another player's color can't be picked, nor a look-alike of it.
     expect(screen.getByRole('radio', { name: 'Purple' })).toBeDisabled()
+    expect(screen.getByRole('radio', { name: 'Pink' })).toBeEnabled()
 
     fireEvent.change(screen.getByRole('textbox', { name: 'Player 2 name' }), {
       target: { value: 'Alice' },

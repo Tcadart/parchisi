@@ -8,6 +8,7 @@ import {
   PIECE_ICON_LABELS,
   colorNameFromHex,
   diceColors,
+  isColorTooClose,
   normalizePlayerName,
   type PlayerStyle,
 } from '../game/playerStyles'
@@ -18,7 +19,10 @@ type Props = {
   style: PlayerStyle
   /** Theme color for this player (what "Reset" goes back to). */
   themeColor: string
-  /** Effective colors of the other players (their swatches are disabled). */
+  /**
+   * Effective colors of the other seated players: swatches the same as or
+   * too close to one of them are disabled.
+   */
   otherColors: readonly string[]
   onChange: (next: PlayerStyle) => void
   onClose: () => void
@@ -76,7 +80,9 @@ export default function PlayerStylePanel({
 
   const hex = style.color ?? themeColor
   const update = (patch: Partial<PlayerStyle>) => onChange({ ...style, ...patch })
-  const takenBy = (c: string) => otherColors.some((o) => same(o, c))
+  const takenBy = (c: string) => isColorTooClose(c, otherColors)
+  // Override ignored on the board (another player's color is too close).
+  const overrideBlocked = style.color !== null && takenBy(style.color)
 
   return (
     <div
@@ -143,7 +149,11 @@ export default function PlayerStylePanel({
               aria-checked={style.color !== null && same(hex, c)}
               className="player-style-swatch-btn"
               style={{ background: c }}
-              title={taken ? `${colorNameFromHex(c)} (taken)` : colorNameFromHex(c)}
+              title={
+                taken
+                  ? `${colorNameFromHex(c)} (too close to another player)`
+                  : colorNameFromHex(c)
+              }
               aria-label={colorNameFromHex(c)}
               disabled={taken}
               onClick={() => update({ color: c })}
@@ -151,8 +161,10 @@ export default function PlayerStylePanel({
           )
         })}
       </div>
-      {otherColors.some((o) => same(o, hex)) ? (
-        <p className="player-style-warn">Another player has this color.</p>
+      {overrideBlocked ? (
+        <p className="player-style-warn">
+          Too close to another player's color: the theme color is used instead.
+        </p>
       ) : null}
 
       <div
