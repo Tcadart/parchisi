@@ -51,7 +51,9 @@ import {
 import {
   emptyMatchStats,
   recordCapture,
+  recordFinish,
   recordNestReturn,
+  recordProgress,
   recordRoll,
 } from './game/matchStats'
 import { seatsForPlayerCount } from './game/pieceLayout'
@@ -285,6 +287,15 @@ function App() {
   })
 
   const seatColors = seatColorsForCombo(settings.homeColorCombo)
+
+  // Progress history for the end-of-game recap chart: one sample whenever any
+  // seat's progress changes (events recorded during moves point at the next one).
+  const gamePieces = game?.pieces
+  const gameSeats = game?.seats
+  useEffect(() => {
+    if (!gamePieces || !gameSeats) return
+    setMatchStats((prev) => recordProgress(prev, gameSeats, gamePieces))
+  }, [gamePieces, gameSeats])
   const inputLocked =
     isRollingAnim ||
     isPieceAnim ||
@@ -407,6 +418,7 @@ function App() {
       playSound('plus10Bonus')
     }
     if (move.to.kind === 'finished') {
+      setMatchStats((prev) => recordFinish(prev, move.playerIndex))
       const colorFinished = next.finishOrder.length > state.finishOrder.length
       pendingFinishRef.current = {
         color: seatColors[state.seats[move.playerIndex]],
@@ -911,6 +923,8 @@ function App() {
               !holdWinScreen ? (
                 <WinScreen
                   standings={standings}
+                  matchStats={matchStats}
+                  playerColors={game.seats.map((seat) => seatColors[seat])}
                   onNewGame={newGame}
                 />
               ) : null}

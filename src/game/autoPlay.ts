@@ -1,6 +1,8 @@
 import {
   recordCapture,
+  recordFinish,
   recordNestReturn,
+  recordProgress,
   recordRoll,
   type MatchStats,
 } from './matchStats'
@@ -80,6 +82,7 @@ export function autoPlayStep(
     if (countNest(next, playerIndex) > nestBefore) {
       matchStats = recordNestReturn(matchStats, playerIndex)
     }
+    matchStats = recordProgress(matchStats, next.seats, next.pieces)
     return { ...state, game: next, matchStats }
   }
 
@@ -105,7 +108,12 @@ export function autoPlayStep(
       move.captures.playerIndex,
     )
   }
+  if (move.to.kind === 'finished') {
+    matchStats = recordFinish(matchStats, move.playerIndex)
+  }
   const next = rules.applyMove(game, move)
+  // Same sampling as live play so the end-of-game chart has the full history.
+  matchStats = recordProgress(matchStats, next.seats, next.pieces)
   return { ...state, game: next, matchStats }
 }
 

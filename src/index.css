@@ -2385,9 +2385,13 @@ h1 {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: clamp(1rem, 3cqw, 2rem);
-  background: color-mix(in srgb, var(--bg) 72%, transparent);
+  /* safe: on small boards the recap chart scrolls instead of clipping the title */
+  justify-content: safe center;
+  gap: clamp(0.5rem, 2.5cqw, 1.5rem);
+  padding: clamp(0.5rem, 2cqw, 1rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: color-mix(in srgb, var(--bg) 80%, transparent);
   border-radius: 4px;
   z-index: 2;
 }
@@ -2483,10 +2487,130 @@ h1 {
   padding: 0;
   list-style: none;
   display: flex;
-  flex-direction: column;
-  gap: 0.35em;
-  font-size: clamp(1rem, 3.2cqw, 1.75rem);
+  /* One row (wraps) so the recap chart keeps room on small boards */
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.3em 1em;
+  font-size: clamp(0.95rem, 3cqw, 1.5rem);
   text-transform: capitalize;
+}
+
+.win-chart {
+  margin: 0;
+  width: min(94%, 48rem);
+  padding: clamp(0.35rem, 1.5cqw, 0.75rem);
+  border-radius: 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  flex-shrink: 0;
+}
+
+.win-chart-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.win-chart-axis {
+  stroke: color-mix(in srgb, var(--ink) 40%, transparent);
+  stroke-width: 1;
+}
+
+.win-chart-grid {
+  stroke: color-mix(in srgb, var(--ink) 14%, transparent);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.win-chart-label {
+  font-size: 8px;
+  fill: color-mix(in srgb, var(--ink) 75%, transparent);
+  font-variant-numeric: tabular-nums;
+}
+
+.win-chart-line {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.win-chart-stroke--red { stroke: var(--player-red, #ea4936); }
+.win-chart-stroke--blue { stroke: var(--player-blue, #1e90ff); }
+.win-chart-stroke--yellow { stroke: var(--player-yellow, #fac61f); }
+.win-chart-stroke--green { stroke: var(--player-green, #21ca58); }
+.win-chart-stroke--neutral { stroke: color-mix(in srgb, var(--ink) 70%, transparent); }
+.win-chart-fill--red { fill: var(--player-red, #ea4936); }
+.win-chart-fill--blue { fill: var(--player-blue, #1e90ff); }
+.win-chart-fill--yellow { fill: var(--player-yellow, #fac61f); }
+.win-chart-fill--green { fill: var(--player-green, #21ca58); }
+.win-chart-fill--neutral { fill: color-mix(in srgb, var(--ink) 70%, transparent); }
+
+.win-chart-hit {
+  fill: transparent;
+}
+
+.win-chart-marker:hover .win-chart-hit {
+  fill: color-mix(in srgb, var(--ink) 18%, transparent);
+}
+
+.win-chart-icon-bg {
+  fill: var(--bg);
+  stroke-width: 1.6;
+}
+
+.win-chart-icon-x {
+  stroke: var(--ink);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.win-chart-icon-penalty {
+  fill: #c62828;
+  stroke-width: 1.4;
+}
+
+.win-chart-icon-text {
+  font-size: 7px;
+  font-weight: 700;
+  fill: #fff;
+}
+
+.win-chart-icon-star {
+  stroke: var(--bg);
+  stroke-width: 1;
+}
+
+.win-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.2rem 0.75rem;
+  margin-top: 0.3rem;
+  font-size: clamp(0.7rem, 1.9cqw, 1.15rem);
+  color: color-mix(in srgb, var(--ink) 85%, transparent);
+}
+
+.win-chart-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  white-space: nowrap;
+}
+
+/* Small boards: chart may push past the fold - keep the action reachable. */
+.win-screen > .play-btn {
+  position: sticky;
+  bottom: 0;
+  flex-shrink: 0;
+  box-shadow: 0 -0.5rem 1rem color-mix(in srgb, var(--bg) 70%, transparent);
+}
+
+.win-chart-legend-icon {
+  width: 1.15em;
+  height: 1.15em;
+  overflow: visible;
 }
 
 .win-screen .win-swatch {

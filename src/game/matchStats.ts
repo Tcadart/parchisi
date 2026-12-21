@@ -43,10 +43,34 @@ export type PlayerMatchStats = {
   doubles: number
 }
 
+/** Progress of every seat (0-100 %) at one moment of the match. */
+export type ProgressSample = {
+  /** Total rolls across all seats when sampled (x axis: rolls / players = turns). */
+  rolls: number
+  /** Progress % per seat (index = playerIndex). */
+  progress: number[]
+}
+
+export type MatchEventKind = 'capture' | 'nestReturn' | 'finish'
+
+/** Notable match moment, drawn as an icon on the end-of-game chart. */
+export type MatchEvent = {
+  kind: MatchEventKind
+  /** Seat the event happened to (victim / penalized / finisher). */
+  player: number
+  /** Capturing seat (captures only). */
+  by?: number
+  /** Index of the timeline sample that shows the event's result. */
+  sample: number
+}
+
 export type MatchStats = {
   players: PlayerMatchStats[]
   /** Wall-clock ms when the match started (`Date.now()`). */
   startedAt: number
+  /** Progress history, one sample per change of any seat's progress. */
+  timeline: ProgressSample[]
+  events: MatchEvent[]
 }
 
 export type FairnessLabel = 'tooFew' | 'balanced' | 'skewed'
@@ -106,6 +130,8 @@ export function emptyMatchStats(playerCount: number): MatchStats {
   return {
     players: Array.from({ length: playerCount }, () => emptyPlayerStats()),
     startedAt: Date.now(),
+    timeline: [],
+    events: [],
   }
 }
 
@@ -163,6 +189,17 @@ export function recordRoll(
   })
 }
 
+function withEvent(
+  stats: MatchStats,
+  event: Omit<MatchEvent, 'sample'>,
+): MatchStats {
+  // The next progress sample (taken after the move renders) shows the result.
+  return {
+    ...stats,
+    events: [...stats.events, { ...event, sample: stats.timeline.length }],
+  }
+}
+
 /** Record a capture: eater gains eaten, victim gains lost. */
 export function recordCapture(
   stats: MatchStats,
@@ -177,7 +214,30 @@ export function recordCapture(
     ...p,
     lost: p.lost + 1,
   }))
-  return next
+  return withEvent(next, { kind: 'capture', player: victimIndex, by: eaterIndex })
+}
+
+/** Record one piece reaching the center (timeline event only). */
+export function recordFinish(stats: MatchStats, playerIndex: number): MatchStats {
+  if (playerIndex < 0 || playerIndex >= stats.players.length) return stats
+  return withEvent(stats, { kind: 'finish', player: playerIndex })
+}
+
+/**
+ * Append a progress sample when any seat's progress changed since the last
+ * one (first call always samples). Seat count must match the stats.
+ */
+export function recordProgress(
+  stats: MatchStats,
+  seats: HomeSeat[],
+  pieces: PiecePos[][],
+): MatchStats {
+  if (seats.length !== stats.players.length || seats.length === 0) return stats
+  const progress = seats.map((_, i) => playerProgressPercent(seats, pieces, i))
+  const last = stats.timeline[stats.timeline.length - 1]
+  if (last && last.progress.every((v, i) => v === progress[i])) return stats
+  const rolls = stats.players.reduce((sum, p) => sum + p.rolls, 0)
+  return { ...stats, timeline: [...stats.timeline, { rolls, progress }] }
 }
 
 /** Record one piece sent to nest from a 3-doubles penalty. */
@@ -185,10 +245,12 @@ export function recordNestReturn(
   stats: MatchStats,
   playerIndex: number,
 ): MatchStats {
-  return withPlayer(stats, playerIndex, (p) => ({
+  const next = withPlayer(stats, playerIndex, (p) => ({
     ...p,
     nestReturns: p.nestReturns + 1,
   }))
+  if (next === stats) return stats
+  return withEvent(next, { kind: 'nestReturn', player: playerIndex })
 }
 
 /** Steps clockwise from seat start on the main track (0 at own start). */
@@ -389,6 +451,49 @@ function isPlayerMatchStatsBase(value: unknown): value is Omit<
   )
 }
 
+function isSeatIndex(v: unknown, count: number): v is number {
+  return typeof v === 'number' && Number.isInteger(v) && v >= 0 && v < count
+}
+
+/** Lenient: bad or missing history drops to empty, never rejects the session. */
+function parseTimeline(value: unknown, count: number): ProgressSample[] {
+  if (!Array.isArray(value)) return []
+  const ok = value.every(
+    (s) =>
+      typeof s === 'object' &&
+      s !== null &&
+      typeof s.rolls === 'number' &&
+      Array.isArray(s.progress) &&
+      s.progress.length === count &&
+      s.progress.every((n: unknown) => typeof n === 'number' && Number.isFinite(n)),
+  )
+  if (!ok) return []
+  return value.map((s) => ({ rolls: s.rolls, progress: [...s.progress] }))
+}
+
+function parseEvents(value: unknown, count: number): MatchEvent[] {
+  if (!Array.isArray(value)) return []
+  const kinds: MatchEventKind[] = ['capture', 'nestReturn', 'finish']
+  return value
+    .filter(
+      (e) =>
+        typeof e === 'object' &&
+        e !== null &&
+        kinds.includes(e.kind) &&
+        isSeatIndex(e.player, count) &&
+        (e.by === undefined || isSeatIndex(e.by, count)) &&
+        typeof e.sample === 'number' &&
+        Number.isInteger(e.sample) &&
+        e.sample >= 0,
+    )
+    .map((e) => ({
+      kind: e.kind,
+      player: e.player,
+      ...(e.by !== undefined ? { by: e.by } : {}),
+      sample: e.sample,
+    }))
+}
+
 /**
  * Parse persisted match stats. Null if invalid.
  * When value is missing/undefined, returns empty stats for expectedLength.
@@ -413,6 +518,8 @@ export function parseMatchStats(
       : Date.now()
   return {
     startedAt,
+    timeline: parseTimeline(raw.timeline, expectedLength),
+    events: parseEvents(raw.events, expectedLength),
     players: players.map((p) => ({
       eaten: p.eaten,
       lost: p.lost ?? 0,
