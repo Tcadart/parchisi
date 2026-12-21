@@ -95,8 +95,6 @@ export default function PieceIconShape({
   switch (icon) {
     case 'none':
       return null
-    case 'dot':
-      return <circle className={className} r={r * 0.32} fill={fill} />
     case 'crown':
       return <path className={className} d={crownPath(s)} fill={fill} />
     case 'star':

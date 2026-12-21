@@ -1307,12 +1307,16 @@ h1 {
  */
 .player-style-pop {
   --ui: var(--du, 1rem);
+  /* One grid cell: every row (colors, icons, dice) is 7 of these, aligned. */
+  --style-cell: calc(1.9 * var(--ui));
+  --style-gap: calc(0.3 * var(--ui));
   position: absolute;
   z-index: 5;
   display: flex;
   flex-direction: column;
   gap: calc(0.5 * var(--ui));
-  width: min(calc(18 * var(--ui)), 92vw);
+  width: max-content;
+  max-width: 92vw;
   padding: calc(0.55 * var(--ui)) calc(0.6 * var(--ui));
   font-size: calc(0.85 * var(--ui));
   color: var(--ink);
@@ -1351,8 +1355,25 @@ h1 {
   gap: calc(0.4 * var(--ui));
 }
 
-.player-style-pop-title {
+.player-style-name-input {
+  flex: 1;
+  min-width: 0;
+  padding: calc(0.25 * var(--ui)) calc(0.45 * var(--ui));
+  font: inherit;
   font-weight: 700;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--bg) 50%, var(--bg-deep));
+  border: 1px solid color-mix(in srgb, var(--ink) 25%, transparent);
+  border-radius: calc(0.4 * var(--ui));
+}
+
+.player-style-name-input::placeholder {
+  color: color-mix(in srgb, var(--ink) 55%, transparent);
+}
+
+.player-style-name-input:focus-visible {
+  outline: 2px solid var(--ui-selected-ring);
+  outline-offset: 1px;
 }
 
 .player-style-pop-close {
@@ -1369,26 +1390,13 @@ h1 {
   cursor: pointer;
 }
 
-.player-style-name {
-  font-weight: 400;
-  opacity: 0.7;
-}
-
-.player-style-name::before {
-  content: '·';
-  margin: 0 calc(0.35 * var(--ui));
-}
-
-.player-style-swatches {
-  gap: calc(0.3 * var(--ui));
-}
-
 .player-style-swatch-btn {
   position: relative;
   display: grid;
   place-items: center;
-  width: calc(1.75 * var(--ui));
-  height: calc(1.75 * var(--ui));
+  justify-self: center;
+  width: calc(0.92 * var(--style-cell));
+  height: calc(0.92 * var(--style-cell));
   padding: 0;
   font: inherit;
   font-weight: 700;
@@ -1410,22 +1418,7 @@ h1 {
   opacity: 0.3;
 }
 
-.player-style-swatch-btn--custom {
-  background: conic-gradient(#e53935, #fdd835, #2e9d4f, #00acc1, #1e6fd9, #8e24aa, #e53935);
-}
-
-/* Native picker stays clickable but invisible over the rainbow swatch */
-.player-style-swatch-btn--custom input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
-}
-
-.player-style-swatch-btn:focus-visible,
-.player-style-swatch-btn--custom:focus-within {
+.player-style-swatch-btn:focus-visible {
   outline: 2px solid var(--ui-selected-ring);
   outline-offset: 2px;
 }
@@ -1437,16 +1430,16 @@ h1 {
 }
 
 .player-style-options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: calc(0.3 * var(--ui));
+  display: grid;
+  grid-template-columns: repeat(7, var(--style-cell));
+  gap: var(--style-gap);
 }
 
 .player-style-option {
   display: grid;
   place-items: center;
-  width: calc(1.8 * var(--ui));
-  height: calc(1.8 * var(--ui));
+  width: var(--style-cell);
+  height: var(--style-cell);
   padding: calc(0.2 * var(--ui));
   background: color-mix(in srgb, var(--bg) 50%, var(--bg-deep));
   border: 2px solid transparent;

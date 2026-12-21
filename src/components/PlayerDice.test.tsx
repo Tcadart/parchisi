@@ -52,7 +52,6 @@ describe('PlayerDice', () => {
         styleEdit={{
           style: DEFAULT_PLAYER_STYLE,
           themeColor: '#fac61f',
-          colorName: 'Yellow',
           otherColors: ['#8e24aa'],
           onChange,
         }}
@@ -76,7 +75,54 @@ describe('PlayerDice', () => {
     // Another player's color can't be picked.
     expect(screen.getByRole('radio', { name: 'Purple' })).toBeDisabled()
 
+    fireEvent.change(screen.getByRole('textbox', { name: 'Player 2 name' }), {
+      target: { value: 'Alice' },
+    })
+    expect(onChange).toHaveBeenLastCalledWith({ ...DEFAULT_PLAYER_STYLE, name: 'Alice' })
+
+    // Pressing the avatar again is a toggle, not an "outside" click.
+    fireEvent.pointerDown(avatar)
+    expect(screen.getByRole('group', { name: 'Player 2 look' })).toBeInTheDocument()
+
     fireEvent.click(screen.getByRole('button', { name: 'Close Player 2 look' }))
+    expect(screen.queryByRole('group', { name: 'Player 2 look' })).toBeNull()
+  })
+
+  it('closes the look panel on outside click or Escape, and shows the custom name', () => {
+    const view = render(
+      <PlayerDice
+        seat="se"
+        color="yellow"
+        playerNumber={2}
+        isActive={false}
+        phase="rolling"
+        lastRoll={null}
+        remainingDice={[]}
+        showSpent={false}
+        dimPrevious={false}
+        consecutiveDoubles={0}
+        isRolling={false}
+        allowRoll
+        styleEdit={{
+          style: { ...DEFAULT_PLAYER_STYLE, name: 'Alice' },
+          themeColor: '#fac61f',
+          otherColors: [],
+          onChange: vi.fn(),
+        }}
+        onRoll={vi.fn()}
+      />,
+    )
+    expect(view.getByText('Alice')).toBeInTheDocument()
+    const avatar = screen.getByRole('button', {
+      name: 'Player 2: change color, icon and dice',
+    })
+
+    fireEvent.click(avatar)
+    fireEvent.pointerDown(document.body)
+    expect(screen.queryByRole('group', { name: 'Player 2 look' })).toBeNull()
+
+    fireEvent.click(avatar)
+    fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.queryByRole('group', { name: 'Player 2 look' })).toBeNull()
   })
 })

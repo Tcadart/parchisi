@@ -872,7 +872,6 @@ function App() {
         styleEdit={{
           style: playerStyles[color],
           themeColor: theme.board[color],
-          colorName: colorNames[color],
           otherColors: game.seats
             .map((s) => seatColors[s])
             .filter((c) => c !== color)

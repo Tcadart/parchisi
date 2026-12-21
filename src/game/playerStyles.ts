@@ -12,7 +12,6 @@ export type PieceIcon =
   | 'diamond'
   | 'bolt'
   | 'moon'
-  | 'dot'
   | 'none'
 
 export const PIECE_ICONS: readonly PieceIcon[] = [
@@ -22,7 +21,6 @@ export const PIECE_ICONS: readonly PieceIcon[] = [
   'diamond',
   'bolt',
   'moon',
-  'dot',
   'none',
 ]
 
@@ -33,7 +31,6 @@ export const PIECE_ICON_LABELS: Record<PieceIcon, string> = {
   diamond: 'Diamond',
   bolt: 'Bolt',
   moon: 'Moon',
-  dot: 'Dot',
   none: 'Plain',
 }
 
@@ -78,7 +75,12 @@ export const DICE_STYLE_LABELS: Record<DiceStyleId, string> = {
   gold: 'Gold',
 }
 
+/** Longest custom player name (keeps desks and the win screen tidy). */
+export const PLAYER_NAME_MAX = 16
+
 export type PlayerStyle = {
+  /** Custom display name; null = "Player N". */
+  name: string | null
   /** Hex override (#rrggbb); null = use the theme's color. */
   color: string | null
   icon: PieceIcon
@@ -88,6 +90,7 @@ export type PlayerStyle = {
 export type PlayerStyles = Record<PlayerColor, PlayerStyle>
 
 export const DEFAULT_PLAYER_STYLE: PlayerStyle = {
+  name: null,
   color: null,
   icon: 'crown',
   dice: 'ivory',
@@ -147,10 +150,23 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
+/** Trimmed, length-capped name; blank or non-string → null. */
+export function normalizePlayerName(value: unknown): string | null {
+  if (typeof value !== 'string') return null
+  const trimmed = value.trim().slice(0, PLAYER_NAME_MAX)
+  return trimmed === '' ? null : trimmed
+}
+
+/** Label for a player's desk / win screen: custom name, else "Player N". */
+export function playerLabel(style: PlayerStyle, playerNumber: number): string {
+  return normalizePlayerName(style.name) ?? `Player ${playerNumber}`
+}
+
 function parsePlayerStyle(value: unknown): PlayerStyle {
   if (!isRecord(value)) return { ...DEFAULT_PLAYER_STYLE }
-  const { color, icon, dice } = value
+  const { name, color, icon, dice } = value
   return {
+    name: normalizePlayerName(name),
     color: typeof color === 'string' && HEX_RE.test(color) ? color : null,
     icon: PIECE_ICONS.includes(icon as PieceIcon)
       ? (icon as PieceIcon)
@@ -213,11 +229,16 @@ export function colorNameFromHex(hex: string): string {
   return 'Red'
 }
 
-/** Display name of a player's color: their custom color's name, else identity. */
+/**
+ * Display name for a player: their custom name, else their custom color's
+ * name, else the color identity ("Red").
+ */
 export function playerColorName(
   color: PlayerColor,
   styles: PlayerStyles,
 ): string {
+  const name = normalizePlayerName(styles[color].name)
+  if (name) return name
   const custom = styles[color].color
   if (custom) return colorNameFromHex(custom)
   return color.charAt(0).toUpperCase() + color.slice(1)

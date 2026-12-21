@@ -1,12 +1,14 @@
-import type { CSSProperties } from 'react'
+import { useEffect, useRef, type CSSProperties, type RefObject } from 'react'
 import {
   COLOR_SWATCHES,
+  PLAYER_NAME_MAX,
   DICE_STYLE_IDS,
   DICE_STYLE_LABELS,
   PIECE_ICONS,
   PIECE_ICON_LABELS,
   colorNameFromHex,
   diceColors,
+  normalizePlayerName,
   type PlayerStyle,
 } from '../game/playerStyles'
 import PieceIconShape from './PieceIconShape'
@@ -16,12 +18,12 @@ type Props = {
   style: PlayerStyle
   /** Theme color for this player (what "Reset" goes back to). */
   themeColor: string
-  /** Display name of the current color (e.g. "Yellow", "Purple"). */
-  colorName: string
   /** Effective colors of the other players (their swatches are disabled). */
   otherColors: readonly string[]
   onChange: (next: PlayerStyle) => void
   onClose: () => void
+  /** The button that toggles this panel (its clicks are not "outside"). */
+  anchorRef?: RefObject<HTMLElement | null>
 }
 
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
@@ -34,26 +36,75 @@ export default function PlayerStylePanel({
   playerNumber,
   style,
   themeColor,
-  colorName,
   otherColors,
   onChange,
   onClose,
+  anchorRef,
 }: Props) {
+  const panelRef = useRef<HTMLDivElement>(null)
+  const onCloseRef = useRef(onClose)
+  useEffect(() => {
+    onCloseRef.current = onClose
+  })
+
+  // Click / tap outside or Escape closes the panel and drops its focus.
+  useEffect(() => {
+    const close = () => {
+      const active = document.activeElement
+      if (active instanceof HTMLElement && panelRef.current?.contains(active)) {
+        active.blur()
+      }
+      onCloseRef.current()
+    }
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target as Node | null
+      if (!target) return
+      if (panelRef.current?.contains(target)) return
+      if (anchorRef?.current?.contains(target)) return
+      close()
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') close()
+    }
+    document.addEventListener('pointerdown', onPointerDown, true)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown, true)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [anchorRef])
+
   const hex = style.color ?? themeColor
   const update = (patch: Partial<PlayerStyle>) => onChange({ ...style, ...patch })
   const takenBy = (c: string) => otherColors.some((o) => same(o, c))
 
   return (
     <div
+      ref={panelRef}
       className="player-style-pop"
       role="group"
       aria-label={`Player ${playerNumber} look`}
     >
       <div className="player-style-pop-head">
-        <span className="player-style-pop-title">
-          Player {playerNumber}
-          <span className="player-style-name">{colorName}</span>
-        </span>
+        <input
+          type="text"
+          className="player-style-name-input"
+          aria-label={`Player ${playerNumber} name`}
+          placeholder={`Player ${playerNumber}`}
+          maxLength={PLAYER_NAME_MAX}
+          value={style.name ?? ''}
+          // Keep raw text while typing (spaces between words); trim on blur.
+          onChange={(e) =>
+            update({ name: e.target.value === '' ? null : e.target.value })
+          }
+          onBlur={() => {
+            const name = normalizePlayerName(style.name)
+            if (name !== style.name) update({ name })
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') e.currentTarget.blur()
+          }}
+        />
         <button
           type="button"
           className="player-style-pop-close"
@@ -65,7 +116,7 @@ export default function PlayerStylePanel({
       </div>
 
       <div
-        className="player-style-options player-style-swatches"
+        className="player-style-options"
         role="radiogroup"
         aria-label="Color"
       >
@@ -99,18 +150,6 @@ export default function PlayerStylePanel({
             />
           )
         })}
-        <label
-          className="player-style-swatch-btn player-style-swatch-btn--custom"
-          title="Custom color"
-        >
-          <span aria-hidden>+</span>
-          <input
-            type="color"
-            aria-label="Custom color"
-            value={hex.toLowerCase()}
-            onChange={(e) => update({ color: e.target.value })}
-          />
-        </label>
       </div>
       {otherColors.some((o) => same(o, hex)) ? (
         <p className="player-style-warn">Another player has this color.</p>

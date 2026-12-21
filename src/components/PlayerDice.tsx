@@ -15,7 +15,12 @@ import {
 } from '../game/rules'
 import DieFace from './DieFace'
 import PieceIconShape from './PieceIconShape'
-import type { DiceColors, PieceIcon, PlayerStyle } from '../game/playerStyles'
+import {
+  playerLabel,
+  type DiceColors,
+  type PieceIcon,
+  type PlayerStyle,
+} from '../game/playerStyles'
 import PlayerStylePanel from './PlayerStylePanel'
 
 type BonusTone = 'plus10' | 'plus20'
@@ -70,7 +75,6 @@ type Props = {
   styleEdit?: {
     style: PlayerStyle
     themeColor: string
-    colorName: string
     otherColors: readonly string[]
     onChange: (next: PlayerStyle) => void
   }
@@ -149,6 +153,7 @@ export default function PlayerDice({
 }: Props) {
   const [styleOpen, setStyleOpen] = useState(false)
   const rowRef = useRef<HTMLDivElement>(null)
+  const avatarRef = useRef<HTMLButtonElement>(null)
   // Roll-prompt look (faces / badges) vs clickability (arrow / button).
   const rollPrompt =
     !finished &&
@@ -395,6 +400,7 @@ export default function PlayerDice({
         <div className="player-dice-identity">
           {styleEdit ? (
             <button
+              ref={avatarRef}
               type="button"
               className={`player-avatar player-avatar--${color} player-avatar--editable`}
               aria-label={`Player ${playerNumber}: change color, icon and dice`}
@@ -433,7 +439,11 @@ export default function PlayerDice({
             </span>
           )}
           <p className="player-dice-name">
-            <span className="player-dice-name-label">Player {playerNumber}</span>
+            <span className="player-dice-name-label">
+              {styleEdit
+                ? playerLabel(styleEdit.style, playerNumber)
+                : `Player ${playerNumber}`}
+            </span>
           </p>
         </div>
       </div>
@@ -442,10 +452,10 @@ export default function PlayerDice({
           playerNumber={playerNumber}
           style={styleEdit.style}
           themeColor={styleEdit.themeColor}
-          colorName={styleEdit.colorName}
           otherColors={styleEdit.otherColors}
           onChange={styleEdit.onChange}
           onClose={() => setStyleOpen(false)}
+          anchorRef={avatarRef}
         />
       ) : null}
     </div>

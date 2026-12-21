@@ -7,6 +7,8 @@ import {
   playerColorName,
   diceColors,
   parsePlayerStyles,
+  playerLabel,
+  PLAYER_NAME_MAX,
 } from './playerStyles'
 import { THEMES } from './themes'
 
@@ -21,9 +23,40 @@ describe('parsePlayerStyles', () => {
       red: { color: '#123abc', icon: 'heart', dice: 'gold' },
       blue: { color: 'red', icon: 'skull', dice: 'plaid' },
     })
-    expect(parsed.red).toEqual({ color: '#123abc', icon: 'heart', dice: 'gold' })
+    expect(parsed.red).toEqual({
+      name: null,
+      color: '#123abc',
+      icon: 'heart',
+      dice: 'gold',
+    })
     expect(parsed.blue).toEqual(DEFAULT_PLAYER_STYLES.blue)
     expect(parsed.green).toEqual(DEFAULT_PLAYER_STYLES.green)
+  })
+})
+
+describe('player names', () => {
+  it('parses, trims and caps custom names', () => {
+    const parsed = parsePlayerStyles({
+      red: { name: '  Alice  ' },
+      blue: { name: '   ' },
+      green: { name: 42 },
+      yellow: { name: 'x'.repeat(40) },
+    })
+    expect(parsed.red.name).toBe('Alice')
+    expect(parsed.blue.name).toBeNull()
+    expect(parsed.green.name).toBeNull()
+    expect(parsed.yellow.name).toHaveLength(PLAYER_NAME_MAX)
+  })
+
+  it('labels players by name, else by seat number', () => {
+    expect(playerLabel({ ...DEFAULT_PLAYER_STYLES.red, name: 'Bob' }, 2)).toBe('Bob')
+    expect(playerLabel(DEFAULT_PLAYER_STYLES.red, 2)).toBe('Player 2')
+  })
+
+  it('drops the retired dot icon to the default', () => {
+    expect(parsePlayerStyles({ red: { icon: 'dot' } }).red.icon).toBe(
+      DEFAULT_PLAYER_STYLES.red.icon,
+    )
   })
 })
 
