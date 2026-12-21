@@ -2748,4 +2748,12 @@ h1 {
   }
 }
 
-
+/* Dev auto-play / auto-finish (debug mode only). */
+.auto-play-dev {
+  position: fixed;
+  bottom: max(0.75rem, var(--safe-bottom, 0px));
+  left: max(0.75rem, var(--safe-left, 0px));
+  z-index: 40;
+  display: flex;
+  gap: 0.5rem;
+}
